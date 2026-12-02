@@ -14,8 +14,8 @@ import androidx.compose.ui.unit.dp
  * the selected tab (white in dark mode, near-black in light), and the soft mint glow behind each screen.
  */
 object PulseColors {
-    val Strong: Color @Composable @ReadOnlyComposable get() = if (LocalCtrlColors.current.isDark) Color(0xFFF4F5F7) else Color(0xFF111216)
-    val OnStrong: Color @Composable @ReadOnlyComposable get() = if (LocalCtrlColors.current.isDark) Color(0xFF000000) else Color(0xFFFFFFFF)
+    val Strong: Color @Composable @ReadOnlyComposable get() = if (LocalCtrl.current.isDark) Color(0xFFF4F5F7) else Color(0xFF111216)
+    val OnStrong: Color @Composable @ReadOnlyComposable get() = if (LocalCtrl.current.isDark) Color(0xFF000000) else Color(0xFFFFFFFF)
     /** The app's accent, used for the glow. */
     val Glow = Color(0xFF34D399)
 }
