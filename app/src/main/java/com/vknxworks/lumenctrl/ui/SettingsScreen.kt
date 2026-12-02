@@ -226,7 +226,7 @@ fun SettingsScreen(vm: LumenViewModel) {
                     tr(R.string.masks_drag_handles_on_the_photo),
                     tr(R.string.heal_tap_a_blemish_drag_circles),
                     tr(R.string.share_any_image_into_lumen_from),
-                ).forEach { Text(it, style = CtrlType.value.copy(fontFamily = com.vknxworks.lumenctrl.ui.ctrl.SpaceGrotesk), color = c.muted) }
+                ).forEach { Text(it, style = CtrlType.value.copy(fontFamily = com.vknxworks.lumenctrl.ui.ctrl.InstrumentSans), color = c.muted) }
             }
         }
         MonoLabel(tr(R.string.offline_telemetry_free_on_device_gpu), Modifier.fillMaxWidth().padding(bottom = 24.dp))

@@ -274,7 +274,7 @@ object Exporter {
         val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.argb(220, 255, 255, 255)
             textSize = bmp.height * 0.028f
-            typeface = runCatching { ResourcesCompat.getFont(context, R.font.space_grotesk) }.getOrNull() ?: Typeface.DEFAULT_BOLD
+            typeface = runCatching { ResourcesCompat.getFont(context, R.font.instrument_sans) }.getOrNull() ?: Typeface.DEFAULT_BOLD
             setShadowLayer(bmp.height * 0.004f, 0f, 0f, Color.argb(160, 0, 0, 0))
         }
         val margin = bmp.height * 0.03f

@@ -51,7 +51,7 @@ Part of the [Ctrl series](#the-ctrl-series) by VKNXWorks.
 - **Settings export and import:** your privacy switches, accent and export defaults in a small file; importing shows every setting it would change first, never touches the app lock, and can only make privacy stricter (it can turn "Hide in screenshots" or "Hide in recent apps" on but never off, and can't make exports keep more metadata than you chose)
 - **App lock** with an app PIN and optional fingerprint, the same as every Ctrl app, and **Hide in screenshots** / **Hide in recent apps** (all off until you turn them on)
 - **In your language:** English, Dutch, French and German, following the phone's language setting, or the language you pick for LumenCtrl in Android's per-app language setting (no setting in the app itself)
-- **Ctrl / Signal look**, shared by every Ctrl app: dark and light, high contrast, four accent colors, Space Grotesk and JetBrains Mono
+- **Ctrl / Pulse look**, shared by every Ctrl app: dark and light, high contrast, four accent colors, Instrument Sans and JetBrains Mono
 
 ## Requirements
 
@@ -189,7 +189,7 @@ These are small mobile models. They work well on clear people, pet and vehicle p
 | `render/` | GL plumbing, live preview, off-screen export, Ultra HDR, video |
 | `edit/` | Auto tools, AI masks, AI Denoise, HDR merge |
 | `data/` | Library catalog, image loading, settings, USB camera import |
-| `ui/ctrl/` | The Ctrl / Signal design system |
+| `ui/ctrl/` | The Ctrl / Pulse design system |
 | `ui/editor/`, `ui/` | Editor, panels and sheets; library, export, slideshow, collage, settings |
 
 To add a slider, add an entry to `Param` and use `P_<key>` in the shader; the UI, saving, presets, undo and export pick it up.
@@ -270,6 +270,6 @@ Native Android apps for self-hosted services and everyday tools, all with the sa
 
 LumenCtrl is licensed under the [GNU General Public License v3.0](LICENSE). © VKNXWorks
 
-Fonts, bundled in the app (nothing is downloaded): [Space Grotesk](https://github.com/floriankarsten/space-grotesk) and [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono), both under the SIL Open Font License 1.1 ([FONT-LICENSE-SpaceGrotesk.txt](FONT-LICENSE-SpaceGrotesk.txt), [FONT-LICENSE-JetBrainsMono.txt](FONT-LICENSE-JetBrainsMono.txt)).
+Fonts, bundled in the app (nothing is downloaded): [Instrument Sans](https://github.com/Instrument/instrument-sans) and [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono), both under the SIL Open Font License 1.1 ([FONT-LICENSE-InstrumentSans.txt](FONT-LICENSE-InstrumentSans.txt), [FONT-LICENSE-JetBrainsMono.txt](FONT-LICENSE-JetBrainsMono.txt)).
 
 AI models: see [Bundled AI models](#bundled-ai-models). On-device inference: [LiteRT](https://github.com/google-ai-edge/LiteRT), Apache 2.0.

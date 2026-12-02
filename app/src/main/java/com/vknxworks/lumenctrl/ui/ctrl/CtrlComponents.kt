@@ -251,7 +251,7 @@ fun CtrlChip(
 ) {
     val c = Ctrl.colors
     Surface(
-        onClick = onClick, shape = RoundedCornerShape(12.dp),
+        onClick = onClick, shape = RoundedCornerShape(percent = 50),
         color = if (selected) c.accent else c.surface,
         border = if (selected) null else BorderStroke(1.dp, c.border),
         modifier = modifier.height(36.dp),
@@ -322,7 +322,7 @@ fun CtrlRow(title: String, subtitle: String? = null, modifier: Modifier = Modifi
     Row(modifier.fillMaxWidth().heightIn(min = 60.dp).padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         androidx.compose.foundation.layout.Column(Modifier.weight(1f)) {
             Text(title, style = CtrlType.body, color = c.text)
-            if (subtitle != null) Text(subtitle, style = CtrlType.value.copy(fontFamily = SpaceGrotesk), color = c.muted)
+            if (subtitle != null) Text(subtitle, style = CtrlType.value.copy(fontFamily = InstrumentSans), color = c.muted)
         }
         trailing()
     }

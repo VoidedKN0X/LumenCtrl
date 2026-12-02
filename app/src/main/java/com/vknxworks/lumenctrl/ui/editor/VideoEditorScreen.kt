@@ -401,7 +401,7 @@ fun VideoExportSheet(title: String = tr(R.string.export_video), onDismiss: () ->
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             listOf("720p" to 1280, "1080p" to 1920, "4K" to 3840).forEach { (l, e) -> CtrlChip(l, edge == e, onClick = { edge = e }) }
         }
-        Text(tr(R.string.h_264_mp4_30_fps_edits), style = CtrlType.value.copy(fontFamily = com.vknxworks.lumenctrl.ui.ctrl.SpaceGrotesk), color = c.muted)
+        Text(tr(R.string.h_264_mp4_30_fps_edits), style = CtrlType.value.copy(fontFamily = com.vknxworks.lumenctrl.ui.ctrl.InstrumentSans), color = c.muted)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             CtrlButton(tr(R.string.save_to_gallery), onClick = { onExport(edge, false) }, icon = Icons.Outlined.Download, style = CtrlButtonStyle.Accent, modifier = Modifier.weight(1f))
             CtrlButton(tr(R.string.share), onClick = { onExport(edge, true) }, icon = Icons.Outlined.Share)

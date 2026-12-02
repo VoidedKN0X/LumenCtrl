@@ -9,7 +9,7 @@ Photo and video editor in the VKNXWorks Ctrl series. Kotlin, Jetpack Compose, Ma
 - `render/EditorRenderer.kt` (live preview), `Exporter.kt` (off-screen EGL export, Ultra HDR), `VideoGl.kt` / `VideoExporter.kt` (MediaCodec video).
 - `edit/`: `AutoTools`, `Segmenter` (AI masks), `Denoiser` (AI Denoise), `HdrMerge`.
 - `data/`: `Catalog` (files in `filesDir/library`: `<id>.img|.vid`, `.json`, `.meta.json`, `.versions.json`, `_thumb.jpg`, `.ai-<mask>.png`, `.denoise.jpg`), `ImageLoader`, `Settings`, `CameraImport` (USB PTP/MTP).
-- `ui/ctrl/`: Ctrl / Signal design system. `ui/editor/`: editor, panels, sheets, video editor.
+- `ui/ctrl/`: Ctrl / Pulse design system. `ui/editor/`: editor, panels, sheets, video editor.
 
 To add a slider: add a `Param`, use `P_<key>` in `Shaders.FRAGMENT`. UI, persistence, presets, undo and export pick it up.
 

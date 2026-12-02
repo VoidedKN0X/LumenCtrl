@@ -46,21 +46,21 @@ data class CtrlPalette(
 
 val SignalDark = CtrlPalette(
     isDark = true,
-    bg = Color(0xFF08080A), surface = Color(0xFF141417),
-    border = Color(0xFF232328), borderStrong = Color(0xFF2A2A2F),
-    divider = Color(0xFF1E1E23), track = Color(0xFF26262C),
-    text = Color(0xFFF4F4F2), muted = Color(0xFFA3A3AB), dim = Color(0xFF8C8C94),
-    accent = Color(0xFFB48CFF), onAccent = Color(0xFF08080A), accentText = Color(0xFFB48CFF),
-    navBg = Color(0xEB141417),
+    bg = Color(0xFF000000), surface = Color(0xFF111215),
+    border = Color(0xFF111215), borderStrong = Color(0xFF1F2025),
+    divider = Color(0xFF1C1D22), track = Color(0xFF1F2025),
+    text = Color(0xFFF4F5F7), muted = Color(0xFF8E929B), dim = Color(0xFF7A7E87),
+    accent = Color(0xFF34D399), onAccent = Color(0xFF000000), accentText = Color(0xFF34D399),
+    navBg = Color(0xE61C1D22),
 )
 
 val SignalLight = CtrlPalette(
     isDark = false,
-    bg = Color(0xFFF5F5F1), surface = Color(0xFFFFFFFF),
-    border = Color(0xFFDEDED7), borderStrong = Color(0xFFD2D2CA),
-    divider = Color(0xFFE6E6E0), track = Color(0xFFE2E2DC),
-    text = Color(0xFF0B0B0D), muted = Color(0xFF5C5C64), dim = Color(0xFF74747C),
-    accent = Color(0xFFB48CFF), onAccent = Color(0xFF08080A), accentText = Color(0xFF6A3BDB),
+    bg = Color(0xFFF3F4F7), surface = Color(0xFFFFFFFF),
+    border = Color(0xFFFFFFFF), borderStrong = Color(0xFFD9DCE2),
+    divider = Color(0xFFECEEF1), track = Color(0xFFE3E6EA),
+    text = Color(0xFF111216), muted = Color(0xFF5E626C), dim = Color(0xFF747882),
+    accent = Color(0xFF34D399), onAccent = Color(0xFF000000), accentText = Color(0xFF0B7A5C),
     navBg = Color(0xEBFFFFFF),
 )
 
@@ -74,11 +74,11 @@ object Ctrl {
 private fun variable(res: Int, w: Int) =
     Font(res, FontWeight(w), variationSettings = FontVariation.Settings(FontVariation.weight(w)))
 
-val SpaceGrotesk = FontFamily(
-    variable(R.font.space_grotesk, 400),
-    variable(R.font.space_grotesk, 500),
-    variable(R.font.space_grotesk, 600),
-    variable(R.font.space_grotesk, 700),
+val InstrumentSans = FontFamily(
+    variable(R.font.instrument_sans, 400),
+    variable(R.font.instrument_sans, 500),
+    variable(R.font.instrument_sans, 600),
+    variable(R.font.instrument_sans, 700),
 )
 
 val JetBrainsMono = FontFamily(
@@ -90,16 +90,16 @@ val JetBrainsMono = FontFamily(
 /** Named text styles used across the series. */
 object CtrlType {
     /** 11sp uppercase mono with wide tracking, e.g. "NODE · ONLINE". */
-    val label = TextStyle(fontFamily = JetBrainsMono, fontSize = 11.sp, letterSpacing = 0.16.em, fontWeight = FontWeight.W500)
+    val label = TextStyle(fontFamily = InstrumentSans, fontSize = 11.sp, letterSpacing = 0.em, fontWeight = FontWeight.W500)
     /** Mono values next to rows, e.g. "+0.30 EV". */
-    val value = TextStyle(fontFamily = JetBrainsMono, fontSize = 12.sp, fontWeight = FontWeight.W500)
+    val value = TextStyle(fontFamily = InstrumentSans, fontSize = 12.sp, fontWeight = FontWeight.W500)
     /** Wordmark, e.g. "PROX/CTRL". */
-    val wordmark = TextStyle(fontFamily = JetBrainsMono, fontSize = 13.sp, letterSpacing = 0.14.em, fontWeight = FontWeight.W600)
+    val wordmark = TextStyle(fontFamily = InstrumentSans, fontSize = 13.sp, letterSpacing = 0.em, fontWeight = FontWeight.W600)
     /** Screen headline, e.g. "VKLab". */
-    val display = TextStyle(fontFamily = SpaceGrotesk, fontSize = 56.sp, lineHeight = 53.sp, letterSpacing = (-0.04).em, fontWeight = FontWeight.W700)
-    val title = TextStyle(fontFamily = SpaceGrotesk, fontSize = 18.sp, fontWeight = FontWeight.W600)
-    val body = TextStyle(fontFamily = SpaceGrotesk, fontSize = 16.sp, fontWeight = FontWeight.W500)
-    val button = TextStyle(fontFamily = SpaceGrotesk, fontSize = 14.sp, fontWeight = FontWeight.W600)
+    val display = TextStyle(fontFamily = InstrumentSans, fontSize = 56.sp, lineHeight = 53.sp, letterSpacing = (-0.04).em, fontWeight = FontWeight.W700)
+    val title = TextStyle(fontFamily = InstrumentSans, fontSize = 18.sp, fontWeight = FontWeight.W600)
+    val body = TextStyle(fontFamily = InstrumentSans, fontSize = 16.sp, fontWeight = FontWeight.W500)
+    val button = TextStyle(fontFamily = InstrumentSans, fontSize = 14.sp, fontWeight = FontWeight.W600)
 }
 
 private fun Typography.withFamily(f: FontFamily) = Typography(
@@ -117,10 +117,10 @@ private fun Typography.withFamily(f: FontFamily) = Typography(
 data class Accent(val name: String, val dark: Color, val lightFill: Color, val lightOn: Color, val lightText: Color)
 
 val ACCENTS = listOf(
-    Accent(tr(R.string.lavender), Color(0xFFB48CFF), Color(0xFFB48CFF), Color(0xFF08080A), Color(0xFF6A3BDB)),
-    Accent(tr(R.string.ember), Color(0xFFFF6A2B), Color(0xFFFF6A2B), Color(0xFF08080A), Color(0xFFB8400F)),
-    Accent(tr(R.string.sky), Color(0xFF5CC8FF), Color(0xFF5CC8FF), Color(0xFF08080A), Color(0xFF0A6E9E)),
-    Accent(tr(R.string.chalk), Color(0xFFF4F4F2), Color(0xFF0B0B0D), Color(0xFFF5F5F1), Color(0xFF0B0B0D)),
+    Accent(tr(R.string.lavender), Color(0xFF34D399), Color(0xFF34D399), Color(0xFF000000), Color(0xFF0B7A5C)),
+    Accent(tr(R.string.ember), Color(0xFFFF6A2B), Color(0xFFFF6A2B), Color(0xFF000000), Color(0xFFB8400F)),
+    Accent(tr(R.string.sky), Color(0xFF5CC8FF), Color(0xFF5CC8FF), Color(0xFF000000), Color(0xFF0A6E9E)),
+    Accent(tr(R.string.chalk), Color(0xFFF4F5F7), Color(0xFF111216), Color(0xFFF3F4F7), Color(0xFF111216)),
 )
 
 @Composable
@@ -141,7 +141,7 @@ fun CtrlTheme(accentIndex: Int = 0, content: @Composable () -> Unit) {
             surfaceContainerHigh = p.surface, surfaceContainer = p.surface,
         )
     }
-    MaterialTheme(colorScheme = scheme, typography = Typography().withFamily(SpaceGrotesk)) {
+    MaterialTheme(colorScheme = scheme, typography = Typography().withFamily(InstrumentSans)) {
         CompositionLocalProvider(LocalCtrl provides p, LocalContentColor provides p.text, content = content)
     }
 }

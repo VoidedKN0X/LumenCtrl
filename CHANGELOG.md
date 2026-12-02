@@ -4,6 +4,18 @@ What changed in each LumenCtrl release. Every release on the [Releases page](htt
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## v0.5.0 (2026-12-02)
+
+Built and checked by CI only: nothing in this release had been run on a phone when it was published.
+
+### Changed
+
+- **A new look: Pulse.** LumenCtrl gets the calmer, more modern design that AdCtrl got first, replacing the violet "Signal" look. Dark mode is now pure black with deeper, borderless cards; light mode is a soft cool white. Dark or light still follows your phone.
+- **A colour of its own.** LumenCtrl's accent is now mint instead of violet, so each Ctrl app is easy to tell apart while they all share the same look.
+- **Selected chips are white pills** (black in light mode) instead of violet.
+- **A new font.** Text uses Instrument Sans instead of Space Grotesk, and small labels use it too instead of a monospaced font, so the app reads more calmly.
+- **Cards no longer have outlines**; they stand out from the background by their colour alone.
+
 ## v0.4.2 (2026-11-22)
 
 Built and checked by CI only: nothing in this release had been run on a phone when it was published.
