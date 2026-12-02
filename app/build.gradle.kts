@@ -24,8 +24,8 @@ android {
         minSdk = 35
         targetSdk = 35
         // Bump both to publish a new release (see CHANGELOG.md).
-        versionCode = 10
-        versionName = "0.5.0"
+        versionCode = 11
+        versionName = "0.6.0"
         // 64-bit ARM phones only (arm64-v8a), like every Ctrl app.
         ndk { abiFilters += listOf("arm64-v8a") }
     }

@@ -4,6 +4,14 @@ What changed in each LumenCtrl release. Every release on the [Releases page](htt
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## v0.6.0 (2026-12-02)
+
+Built and checked by CI only: nothing in this release had been run on a phone when it was published.
+
+### New
+
+- **Colour from wallpaper.** A new switch in Settings, "Colour from wallpaper" (under "Hide in recent apps"), lets LumenCtrl use your wallpaper's colour (Material You) as its accent instead of its own mint, for switches, highlights and anything else in the accent colour. It's off by default; black, white and the rest of the look stay the same.
+
 ## v0.5.0 (2026-12-02)
 
 Built and checked by CI only: nothing in this release had been run on a phone when it was published.

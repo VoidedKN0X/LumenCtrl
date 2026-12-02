@@ -44,23 +44,23 @@ data class CtrlPalette(
     val navBg: Color,       // floating nav, 92% opaque surface
 )
 
-val SignalDark = CtrlPalette(
+val SignalDark get() = CtrlPalette(
     isDark = true,
     bg = Color(0xFF000000), surface = Color(0xFF111215),
     border = Color(0xFF111215), borderStrong = Color(0xFF1F2025),
     divider = Color(0xFF1C1D22), track = Color(0xFF1F2025),
     text = Color(0xFFF4F5F7), muted = Color(0xFF8E929B), dim = Color(0xFF7A7E87),
-    accent = Color(0xFF34D399), onAccent = Color(0xFF000000), accentText = Color(0xFF34D399),
+    accent = PulseAccent.fill(Color(0xFF34D399)), onAccent = Color(0xFF000000), accentText = PulseAccent.fill(Color(0xFF34D399)),
     navBg = Color(0xE61C1D22),
 )
 
-val SignalLight = CtrlPalette(
+val SignalLight get() = CtrlPalette(
     isDark = false,
     bg = Color(0xFFF3F4F7), surface = Color(0xFFFFFFFF),
     border = Color(0xFFFFFFFF), borderStrong = Color(0xFFD9DCE2),
     divider = Color(0xFFECEEF1), track = Color(0xFFE3E6EA),
     text = Color(0xFF111216), muted = Color(0xFF5E626C), dim = Color(0xFF747882),
-    accent = Color(0xFF34D399), onAccent = Color(0xFF000000), accentText = Color(0xFF0B7A5C),
+    accent = PulseAccent.fill(Color(0xFF34D399)), onAccent = Color(0xFF000000), accentText = PulseAccent.ink(Color(0xFF0B7A5C)),
     navBg = Color(0xEBFFFFFF),
 )
 
@@ -117,7 +117,7 @@ private fun Typography.withFamily(f: FontFamily) = Typography(
 data class Accent(val name: String, val dark: Color, val lightFill: Color, val lightOn: Color, val lightText: Color)
 
 val ACCENTS = listOf(
-    Accent(tr(R.string.lavender), Color(0xFF34D399), Color(0xFF34D399), Color(0xFF000000), Color(0xFF0B7A5C)),
+    Accent(tr(R.string.lavender), PulseAccent.fill(Color(0xFF34D399)), PulseAccent.fill(Color(0xFF34D399)), Color(0xFF000000), PulseAccent.ink(Color(0xFF0B7A5C))),
     Accent(tr(R.string.ember), Color(0xFFFF6A2B), Color(0xFFFF6A2B), Color(0xFF000000), Color(0xFFB8400F)),
     Accent(tr(R.string.sky), Color(0xFF5CC8FF), Color(0xFF5CC8FF), Color(0xFF000000), Color(0xFF0A6E9E)),
     Accent(tr(R.string.chalk), Color(0xFFF4F5F7), Color(0xFF111216), Color(0xFFF3F4F7), Color(0xFF111216)),
@@ -125,6 +125,8 @@ val ACCENTS = listOf(
 
 @Composable
 fun CtrlTheme(accentIndex: Int = 0, content: @Composable () -> Unit) {
+    val pulseContext = androidx.compose.ui.platform.LocalContext.current
+    androidx.compose.runtime.remember(pulseContext.resources.configuration) { PulseAccent.load(pulseContext); 0 }
     val a = ACCENTS.getOrElse(accentIndex) { ACCENTS[0] }
     val p = if (isSystemInDarkTheme()) SignalDark.copy(accent = a.dark, accentText = a.dark)
     else SignalLight.copy(accent = a.lightFill, onAccent = a.lightOn, accentText = a.lightText)

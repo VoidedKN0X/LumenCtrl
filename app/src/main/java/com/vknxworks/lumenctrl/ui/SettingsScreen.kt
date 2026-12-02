@@ -1,5 +1,6 @@
 package com.vknxworks.lumenctrl.ui
 
+import com.vknxworks.lumenctrl.ui.ctrl.PulseAccent
 import com.vknxworks.lumenctrl.R
 import com.vknxworks.lumenctrl.tr
 import androidx.activity.compose.BackHandler
@@ -128,6 +129,10 @@ fun SettingsScreen(vm: LumenViewModel) {
             Divider()
             CtrlRow(tr(R.string.hide_in_recent_apps), tr(R.string.blanks_the_app_switcher_preview)) {
                 CtrlToggle(s.hideInRecents, s::updateHideInRecents, tr(R.string.hide_in_recent_apps))
+            }
+            Divider()
+            CtrlRow(tr(R.string.pulse_wallpaper), tr(R.string.pulse_wallpaper_subtitle)) {
+                CtrlToggle(PulseAccent.enabled, { PulseAccent.set(it) }, tr(R.string.pulse_wallpaper))
             }
         }
 
