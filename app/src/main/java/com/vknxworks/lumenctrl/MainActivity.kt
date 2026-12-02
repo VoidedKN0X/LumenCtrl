@@ -1,5 +1,7 @@
 package com.vknxworks.lumenctrl
 
+import com.vknxworks.lumenctrl.ui.ctrl.PulseStatusBarHost
+import com.vknxworks.lumenctrl.ui.ctrl.LocalCtrl
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -63,19 +65,21 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) handleShareIntent(intent)
         setContent {
             CtrlTheme(vm.settings.accent) {
-                val s = vm.settings
-                val legacyShowing = vm.legacyLock && !vm.legacyUnlocked
-                // "Hide in screenshots": always on while a lock or PIN screen shows.
-                val secure = s.hideInScreenshots || lockCovering(vm.vault) || legacyShowing
-                // "Hide in recent apps": always with the app lock on, so Recents never shows what's behind it.
-                val blankRecents = s.hideInRecents || vm.vault.enabled || vm.legacyLock
-                // No overlays over the lock and PIN screens, and their content hidden from accessibility misuse.
-                GuardWindow(lockCovering(vm.vault) || legacyShowing, sensitive = true)
-                LaunchedEffect(secure, blankRecents) { applyPrivacyFlags(secure, blankRecents) }
-                CompositionLocalProvider(LocalLockHost provides vm) {
-                    if (legacyShowing) LegacyLockScreen(onUnlock = ::legacyUnlock)
-                    // Nothing of the app is shown while the app lock is locked.
-                    else AppLockGate { LumenApp(vm) }
+                PulseStatusBarHost(LocalCtrl.current.isDark) {
+                    val s = vm.settings
+                    val legacyShowing = vm.legacyLock && !vm.legacyUnlocked
+                    // "Hide in screenshots": always on while a lock or PIN screen shows.
+                    val secure = s.hideInScreenshots || lockCovering(vm.vault) || legacyShowing
+                    // "Hide in recent apps": always with the app lock on, so Recents never shows what's behind it.
+                    val blankRecents = s.hideInRecents || vm.vault.enabled || vm.legacyLock
+                    // No overlays over the lock and PIN screens, and their content hidden from accessibility misuse.
+                    GuardWindow(lockCovering(vm.vault) || legacyShowing, sensitive = true)
+                    LaunchedEffect(secure, blankRecents) { applyPrivacyFlags(secure, blankRecents) }
+                    CompositionLocalProvider(LocalLockHost provides vm) {
+                        if (legacyShowing) LegacyLockScreen(onUnlock = ::legacyUnlock)
+                        // Nothing of the app is shown while the app lock is locked.
+                        else AppLockGate { LumenApp(vm) }
+                    }
                 }
             }
         }
