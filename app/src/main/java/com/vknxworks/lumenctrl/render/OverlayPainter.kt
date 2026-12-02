@@ -18,9 +18,9 @@ import com.vknxworks.lumenctrl.model.Overlay
 object OverlayPainter {
     @Volatile private var typeface: Typeface? = null
 
-    /** Loads the bundled Instrument Sans once; until then (or if it fails) the system bold face is used. */
+    /** Loads the system font once; until then (or if it fails) the system bold face is used. */
     fun init(context: Context) {
-        if (typeface == null) typeface = runCatching { ResourcesCompat.getFont(context.applicationContext, R.font.instrument_sans) }.getOrNull()
+        if (typeface == null) typeface = Typeface.DEFAULT
     }
 
     private fun face(): Typeface = Typeface.create(typeface ?: Typeface.DEFAULT, Typeface.BOLD)

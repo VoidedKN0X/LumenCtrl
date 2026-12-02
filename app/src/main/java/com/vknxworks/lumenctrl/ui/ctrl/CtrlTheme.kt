@@ -74,12 +74,7 @@ object Ctrl {
 private fun variable(res: Int, w: Int) =
     Font(res, FontWeight(w), variationSettings = FontVariation.Settings(FontVariation.weight(w)))
 
-val InstrumentSans = FontFamily(
-    variable(R.font.instrument_sans, 400),
-    variable(R.font.instrument_sans, 500),
-    variable(R.font.instrument_sans, 600),
-    variable(R.font.instrument_sans, 700),
-)
+val SystemSans: FontFamily = FontFamily.Default
 
 val JetBrainsMono = FontFamily(
     variable(R.font.jetbrains_mono, 400),
@@ -90,16 +85,16 @@ val JetBrainsMono = FontFamily(
 /** Named text styles used across the series. */
 object CtrlType {
     /** 11sp uppercase mono with wide tracking, e.g. "NODE · ONLINE". */
-    val label = TextStyle(fontFamily = InstrumentSans, fontSize = 11.sp, letterSpacing = 0.em, fontWeight = FontWeight.W500)
+    val label = TextStyle(fontFamily = SystemSans, fontSize = 11.sp, letterSpacing = 0.em, fontWeight = FontWeight.W500)
     /** Mono values next to rows, e.g. "+0.30 EV". */
-    val value = TextStyle(fontFamily = InstrumentSans, fontSize = 12.sp, fontWeight = FontWeight.W500)
+    val value = TextStyle(fontFamily = SystemSans, fontSize = 12.sp, fontWeight = FontWeight.W500)
     /** Wordmark, e.g. "PROX/CTRL". */
-    val wordmark = TextStyle(fontFamily = InstrumentSans, fontSize = 13.sp, letterSpacing = 0.em, fontWeight = FontWeight.W600)
+    val wordmark = TextStyle(fontFamily = SystemSans, fontSize = 13.sp, letterSpacing = 0.em, fontWeight = FontWeight.W600)
     /** Screen headline, e.g. "VKLab". */
-    val display = TextStyle(fontFamily = InstrumentSans, fontSize = 56.sp, lineHeight = 53.sp, letterSpacing = (-0.04).em, fontWeight = FontWeight.W700)
-    val title = TextStyle(fontFamily = InstrumentSans, fontSize = 18.sp, fontWeight = FontWeight.W600)
-    val body = TextStyle(fontFamily = InstrumentSans, fontSize = 16.sp, fontWeight = FontWeight.W500)
-    val button = TextStyle(fontFamily = InstrumentSans, fontSize = 14.sp, fontWeight = FontWeight.W600)
+    val display = TextStyle(fontFamily = SystemSans, fontSize = 56.sp, lineHeight = 53.sp, letterSpacing = (-0.04).em, fontWeight = FontWeight.W700)
+    val title = TextStyle(fontFamily = SystemSans, fontSize = 18.sp, fontWeight = FontWeight.W600)
+    val body = TextStyle(fontFamily = SystemSans, fontSize = 16.sp, fontWeight = FontWeight.W500)
+    val button = TextStyle(fontFamily = SystemSans, fontSize = 14.sp, fontWeight = FontWeight.W600)
 }
 
 private fun Typography.withFamily(f: FontFamily) = Typography(
@@ -143,7 +138,7 @@ fun CtrlTheme(accentIndex: Int = 0, content: @Composable () -> Unit) {
             surfaceContainerHigh = p.surface, surfaceContainer = p.surface,
         )
     }
-    MaterialTheme(colorScheme = scheme, typography = Typography().withFamily(InstrumentSans)) {
+    MaterialTheme(colorScheme = scheme, typography = Typography().withFamily(SystemSans)) {
         CompositionLocalProvider(LocalCtrl provides p, LocalContentColor provides p.text, content = content)
     }
 }

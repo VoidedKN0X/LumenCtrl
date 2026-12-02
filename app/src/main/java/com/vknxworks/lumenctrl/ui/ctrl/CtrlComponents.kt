@@ -322,7 +322,7 @@ fun CtrlRow(title: String, subtitle: String? = null, modifier: Modifier = Modifi
     Row(modifier.fillMaxWidth().heightIn(min = 60.dp).padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         androidx.compose.foundation.layout.Column(Modifier.weight(1f)) {
             Text(title, style = CtrlType.body, color = c.text)
-            if (subtitle != null) Text(subtitle, style = CtrlType.value.copy(fontFamily = InstrumentSans), color = c.muted)
+            if (subtitle != null) Text(subtitle, style = CtrlType.value.copy(fontFamily = SystemSans), color = c.muted)
         }
         trailing()
     }

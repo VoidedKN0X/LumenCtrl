@@ -79,7 +79,7 @@ import com.vknxworks.lumenctrl.R
 import com.vknxworks.lumenctrl.data.lock.LockVault
 import com.vknxworks.lumenctrl.ui.ctrl.MonoLabel
 import com.vknxworks.lumenctrl.ui.ctrl.Ctrl
-import com.vknxworks.lumenctrl.ui.ctrl.InstrumentSans
+import com.vknxworks.lumenctrl.ui.ctrl.SystemSans
 import androidx.compose.material3.AlertDialog
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.text.TextStyle
@@ -847,7 +847,7 @@ val LocalLockHost = compositionLocalOf<LockHost> { error("No LockHost provided")
 private val LockError = Color(0xFFE5484D)
 
 /** Digits on the keypad. */
-private val KeyText = TextStyle(fontFamily = InstrumentSans, fontSize = 26.sp, fontWeight = FontWeight.W500)
+private val KeyText = TextStyle(fontFamily = SystemSans, fontSize = 26.sp, fontWeight = FontWeight.W500)
 
 /** A confirmation over the lock screen, with other apps' overlays hidden while it shows. */
 @Composable
