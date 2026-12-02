@@ -1,5 +1,6 @@
 package com.vknxworks.lumenctrl.ui.editor
 
+import com.vknxworks.lumenctrl.ui.ctrl.pulseBackground
 import com.vknxworks.lumenctrl.R
 import com.vknxworks.lumenctrl.tr
 import android.graphics.Bitmap
@@ -156,7 +157,7 @@ fun VideoEditorScreen(vm: LumenViewModel) {
         vm.refreshVideoFrame(position)
     }
 
-    Column(Modifier.fillMaxSize().background(c.bg).systemBarsPadding()) {
+    Column(Modifier.fillMaxSize().pulseBackground().systemBarsPadding()) {
         Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             CtrlIconButton(Icons.AutoMirrored.Outlined.ArrowBack, tr(R.string.back_to_library), { player?.pause(); runCatching { musicPlayer?.pause() }; vm.close() })
             Spacer(Modifier.size(10.dp))

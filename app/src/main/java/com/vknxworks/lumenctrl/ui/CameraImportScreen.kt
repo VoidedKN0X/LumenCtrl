@@ -1,5 +1,6 @@
 package com.vknxworks.lumenctrl.ui
 
+import com.vknxworks.lumenctrl.ui.ctrl.pulseBackground
 import com.vknxworks.lumenctrl.R
 import com.vknxworks.lumenctrl.tr
 import android.content.BroadcastReceiver
@@ -92,7 +93,7 @@ fun CameraImportScreen(vm: LumenViewModel) {
     val newCount = photos.count { !it.alreadyImported }
     val selected = vm.camSelected
 
-    Box(Modifier.fillMaxSize().background(c.bg)) {
+    Box(Modifier.fillMaxSize().pulseBackground()) {
         LazyVerticalGrid(
             columns = GridCells.Adaptive(104.dp),
             contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 132.dp),

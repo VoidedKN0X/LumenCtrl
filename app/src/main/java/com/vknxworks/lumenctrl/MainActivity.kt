@@ -1,5 +1,6 @@
 package com.vknxworks.lumenctrl
 
+import com.vknxworks.lumenctrl.ui.ctrl.pulseBackground
 import com.vknxworks.lumenctrl.ui.ctrl.PulseStatusBarHost
 import com.vknxworks.lumenctrl.ui.ctrl.LocalCtrl
 import android.content.Intent
@@ -184,7 +185,7 @@ private fun LumenApp(vm: LumenViewModel) {
         context.startActivity(Intent.createChooser(send, shareTitle))
     }
 
-    Box(Modifier.fillMaxSize().background(c.bg)) {
+    Box(Modifier.fillMaxSize().pulseBackground()) {
         when (vm.screen) {
             Screen.EDITOR -> if (vm.openPhoto != null) EditorScreen(vm) else LibraryScreen(vm)
             Screen.SLIDESHOW -> SlideshowScreen(vm)
@@ -214,7 +215,7 @@ private fun LumenApp(vm: LumenViewModel) {
 private fun LegacyLockScreen(onUnlock: () -> Unit) {
     val c = Ctrl.colors
     LaunchedEffect(Unit) { onUnlock() }
-    Box(Modifier.fillMaxSize().background(c.bg), contentAlignment = Alignment.Center) {
+    Box(Modifier.fillMaxSize().pulseBackground(), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(18.dp)) {
             Wordmark("Lumen")
             Text(tr(R.string.locked), style = CtrlType.display, color = c.text)

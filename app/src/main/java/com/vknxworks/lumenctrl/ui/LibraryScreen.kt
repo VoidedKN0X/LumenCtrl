@@ -1,5 +1,6 @@
 package com.vknxworks.lumenctrl.ui
 
+import com.vknxworks.lumenctrl.ui.ctrl.pulseBackground
 import com.vknxworks.lumenctrl.R
 import com.vknxworks.lumenctrl.tr
 import android.net.Uri
@@ -129,7 +130,7 @@ fun LibraryScreen(vm: LumenViewModel) {
     val photos = vm.photos
     val selecting = vm.selection.isNotEmpty()
 
-    Box(Modifier.fillMaxSize().background(c.bg)) {
+    Box(Modifier.fillMaxSize().pulseBackground()) {
         LazyVerticalGrid(
             columns = GridCells.Adaptive(108.dp),
             contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 132.dp),

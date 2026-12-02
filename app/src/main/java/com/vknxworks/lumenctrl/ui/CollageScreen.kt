@@ -1,5 +1,6 @@
 package com.vknxworks.lumenctrl.ui
 
+import com.vknxworks.lumenctrl.ui.ctrl.pulseBackground
 import com.vknxworks.lumenctrl.R
 import com.vknxworks.lumenctrl.tr
 import android.graphics.Bitmap
@@ -129,7 +130,7 @@ fun CollageScreen(vm: LumenViewModel) {
         preview = withContext(Dispatchers.Default) { compose(images, layouts[template % layouts.size], w, h, gap, radius, bgs[bgIndex].second) }
     }
 
-    Column(Modifier.fillMaxSize().background(c.bg).systemBarsPadding()) {
+    Column(Modifier.fillMaxSize().pulseBackground().systemBarsPadding()) {
         Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             CtrlIconButton(Icons.AutoMirrored.Outlined.ArrowBack, tr(R.string.back_to_library), vm::backToLibrary)
             Spacer(Modifier.padding(6.dp))

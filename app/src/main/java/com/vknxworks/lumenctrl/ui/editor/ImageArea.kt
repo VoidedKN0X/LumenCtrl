@@ -1,5 +1,6 @@
 package com.vknxworks.lumenctrl.ui.editor
 
+import com.vknxworks.lumenctrl.ui.ctrl.pulseBackground
 import com.vknxworks.lumenctrl.R
 import com.vknxworks.lumenctrl.tr
 import android.graphics.Bitmap
@@ -221,7 +222,7 @@ fun ImageArea(vm: LumenViewModel, st: EditorState, modifier: Modifier) {
             androidx.compose.foundation.Image(
                 hdr.asImageBitmap(), androidx.compose.ui.res.stringResource(com.vknxworks.lumenctrl.R.string.hdr_preview),
                 contentScale = androidx.compose.ui.layout.ContentScale.Fit,
-                modifier = Modifier.fillMaxSize().background(c.bg),
+                modifier = Modifier.fillMaxSize().pulseBackground(),
             )
         }
         if (bmp == null) CircularProgressIndicator(Modifier.align(Alignment.Center), color = c.accent, strokeWidth = 2.dp)

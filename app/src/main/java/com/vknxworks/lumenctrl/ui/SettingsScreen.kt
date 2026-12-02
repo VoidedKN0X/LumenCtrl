@@ -1,5 +1,6 @@
 package com.vknxworks.lumenctrl.ui
 
+import com.vknxworks.lumenctrl.ui.ctrl.pulseBackground
 import com.vknxworks.lumenctrl.ui.ctrl.PulseAccent
 import com.vknxworks.lumenctrl.R
 import com.vknxworks.lumenctrl.tr
@@ -69,7 +70,7 @@ fun SettingsScreen(vm: LumenViewModel) {
     val storage by produceState(0L) { value = vm.storageBytes() }
 
     Column(
-        Modifier.fillMaxSize().background(c.bg).systemBarsPadding().verticalScroll(rememberScrollState())
+        Modifier.fillMaxSize().pulseBackground().systemBarsPadding().verticalScroll(rememberScrollState())
             .padding(horizontal = 20.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(22.dp),
     ) {

@@ -1,5 +1,6 @@
 package com.vknxworks.lumenctrl.ui.editor
 
+import com.vknxworks.lumenctrl.ui.ctrl.pulseBackground
 import com.vknxworks.lumenctrl.R
 import com.vknxworks.lumenctrl.tr
 import androidx.compose.foundation.background
@@ -113,7 +114,7 @@ fun EditorScreen(vm: LumenViewModel) {
     val c = Ctrl.colors
     val st = remember { EditorState() }
 
-    Column(Modifier.fillMaxSize().background(c.bg).systemBarsPadding()) {
+    Column(Modifier.fillMaxSize().pulseBackground().systemBarsPadding()) {
         TopBar(vm, st)
         ImageArea(vm, st, Modifier.weight(1f).fillMaxWidth().padding(top = 8.dp))
         Box(Modifier.fillMaxWidth().height(262.dp)) {
