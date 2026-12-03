@@ -24,8 +24,8 @@ android {
         minSdk = 35
         targetSdk = 35
         // Bump both to publish a new release (see CHANGELOG.md).
-        versionCode = 15
-        versionName = "0.8.2"
+        versionCode = 16
+        versionName = "0.9.0"
         // 64-bit ARM phones only (arm64-v8a), like every Ctrl app.
         ndk { abiFilters += listOf("arm64-v8a") }
     }
@@ -104,6 +104,7 @@ dependencies {
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.foundation:foundation")
     implementation("androidx.compose.material3:material3")
+    implementation("dev.chrisbanes.haze:haze:1.7.2")
     implementation("androidx.compose.material:material-icons-extended:1.7.8")
     implementation("androidx.activity:activity-compose:1.13.0")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.10.0")

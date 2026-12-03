@@ -4,6 +4,17 @@ What changed in each LumenCtrl release. Every release on the [Releases page](htt
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## v0.9.0 (2026-12-03)
+
+Built and checked by CI only: nothing in this release had been run on a phone when it was published.
+
+### New
+- **New look: Ctrl Island.** The background is true black (or light) with soft glows in two colours behind every screen, lined up so they flow from one part of the screen to the next.
+- **New app icon.** A drawn magic wand with sparkles on a tile that follows your phone's theme: light in light mode, dark graphite in dark mode. With themed icons turned on, it takes your system colours like the other icons.
+
+### Changed
+- **Colours from your wallpaper are now on by default.** The accent and the second glow colour come from your wallpaper (Material You). To keep the app's own green, turn off "Colour from wallpaper" in Settings; if you had turned it off before, it stays off.
+
 ## v0.8.2 (2026-12-03)
 
 Built and checked by CI only: nothing in this release had been run on a phone when it was published.
