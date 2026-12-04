@@ -123,8 +123,12 @@ fun CtrlTheme(accentIndex: Int = 0, content: @Composable () -> Unit) {
     val pulseContext = androidx.compose.ui.platform.LocalContext.current
     androidx.compose.runtime.remember(pulseContext.resources.configuration) { PulseAccent.load(pulseContext); 0 }
     val a = ACCENTS.getOrElse(accentIndex) { ACCENTS[0] }
-    val p = if (isSystemInDarkTheme()) SignalDark.copy(accent = a.dark, accentText = a.dark)
-    else SignalLight.copy(accent = a.lightFill, onAccent = a.lightOn, accentText = a.lightText)
+    val dark = isSystemInDarkTheme()
+    // Ctrl Tonal: backgrounds, borders and text tones from the wallpaper, or from the chosen accent.
+    val t = PulseAccent.tonal(a.dark, dark)
+    val p = (if (dark) SignalDark.copy(accent = a.dark, accentText = a.dark)
+    else SignalLight.copy(accent = a.lightFill, onAccent = a.lightOn, accentText = a.lightText))
+        .copy(bg = t.background, surface = t.surface, border = t.raised, borderStrong = t.highest, divider = t.raised, track = t.raised, text = t.text, muted = t.muted, navBg = t.highest)
     val scheme = if (p.isDark) {
         darkColorScheme(
             primary = p.accent, onPrimary = p.onAccent, background = p.bg, onBackground = p.text,
