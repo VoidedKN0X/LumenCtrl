@@ -42,7 +42,7 @@ fun VersionsSheet(vm: LumenViewModel, onDismiss: () -> Unit) {
         if (vm.versions.isEmpty()) MonoLabel(tr(R.string.no_saved_versions_yet))
         LazyColumn(Modifier.heightIn(max = 360.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             itemsIndexed(vm.versions) { _, v ->
-                Surface(shape = CardShape, color = c.surface, border = BorderStroke(1.dp, c.border), onClick = { vm.restoreVersion(v); onDismiss() }) {
+                Surface(shape = CardShape, color = c.surface, onClick = { vm.restoreVersion(v); onDismiss() }) {
                     Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 6.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(v.name, style = CtrlType.body, color = c.text)
@@ -92,7 +92,7 @@ fun InfoSheet(vm: LumenViewModel, onDismiss: () -> Unit) {
     val m = vm.openPhoto?.meta ?: return
     CtrlSheet(tr(R.string.info), onDismiss) {
         Text(m.name, style = CtrlType.title, color = c.text)
-        Surface(shape = CardShape, color = c.surface, border = BorderStroke(1.dp, c.border)) {
+        Surface(shape = CardShape, color = c.surface) {
             Column(Modifier.padding(vertical = 6.dp)) {
                 val rows = listOfNotNull(
                     tr(R.string.taken) to (m.takenAt?.let { DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(it)) } ?: tr(R.string.unknown)),

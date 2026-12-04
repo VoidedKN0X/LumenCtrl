@@ -1,4 +1,5 @@
 package com.vknxworks.lumenctrl.ui.editor
+import com.vknxworks.lumenctrl.ui.ctrl.PulseColors
 
 import com.vknxworks.lumenctrl.ui.ctrl.pulseBackground
 import com.vknxworks.lumenctrl.R
@@ -594,7 +595,7 @@ fun ImageArea(vm: LumenViewModel, st: EditorState, modifier: Modifier) {
 
         // Press and hold to see the original.
         Surface(
-            shape = SquircleSm, color = c.surface, border = BorderStroke(1.dp, c.borderStrong),
+            shape = SquircleSm, color = PulseColors.Tile,
             modifier = Modifier
                 .align(Alignment.BottomEnd)
                 .padding(12.dp)
@@ -716,7 +717,7 @@ private fun DrawScope.drawCrop(m: Mapping, cr: CropRect, accent: Color) {
 @Composable
 private fun HistogramView(h: Histogram, modifier: Modifier) {
     val c = Ctrl.colors
-    Surface(shape = RoundedCornerShape(12.dp), color = c.surface.copy(alpha = 0.85f), border = BorderStroke(1.dp, c.border), modifier = modifier.size(136.dp, 64.dp)) {
+    Surface(shape = RoundedCornerShape(12.dp), color = c.surface.copy(alpha = 0.85f), modifier = modifier.size(136.dp, 64.dp)) {
         Canvas(Modifier.padding(6.dp)) {
             val maxV = (h.r.indices.maxOf { maxOf(h.r[it], h.g[it], h.b[it]) }).coerceAtLeast(1).toFloat()
             fun channel(bins: IntArray, col: Color) {

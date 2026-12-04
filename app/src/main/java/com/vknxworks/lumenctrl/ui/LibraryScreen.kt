@@ -1,4 +1,8 @@
 package com.vknxworks.lumenctrl.ui
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.shadow
+import com.vknxworks.lumenctrl.ui.ctrl.islandSource
+import com.vknxworks.lumenctrl.ui.ctrl.islandBar
 
 import com.vknxworks.lumenctrl.ui.ctrl.pulseBackground
 import com.vknxworks.lumenctrl.R
@@ -136,7 +140,7 @@ fun LibraryScreen(vm: LumenViewModel) {
             contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 132.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.fillMaxSize().statusBarsPadding(),
+            modifier = Modifier.fillMaxSize().statusBarsPadding().islandSource(),
         ) {
             item(span = { GridItemSpan(maxLineSpan) }) {
                 if (selecting) SelectionHeader(vm) else Header(vm, onNewAlbum = { dialog = "newAlbum" }, onRenameAlbum = { dialog = "renameAlbum" })
@@ -166,10 +170,13 @@ fun LibraryScreen(vm: LumenViewModel) {
             }
         }
 
+        // Ctrl Tonal: the floating bar is a pill that blurs the photos scrolling under it.
         Surface(
-            shape = CardShape, color = c.navBg, border = BorderStroke(1.dp, c.borderStrong),
+            shape = RoundedCornerShape(percent = 50), color = Color.Transparent,
             modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding()
-                .padding(start = 20.dp, end = 20.dp, bottom = 20.dp).fillMaxWidth().height(64.dp),
+                .padding(start = 20.dp, end = 20.dp, bottom = 20.dp).fillMaxWidth().height(60.dp)
+                .shadow(24.dp, RoundedCornerShape(percent = 50), ambientColor = Color.Black.copy(alpha = 0.4f), spotColor = Color.Black.copy(alpha = 0.4f))
+                .clip(RoundedCornerShape(percent = 50)).islandBar(),
         ) {
             if (selecting) SelectionBar(vm, onExport = { showExport = true }, onDelete = { dialog = "delete" }, onNewAlbum = { dialog = "newAlbum" })
             else Row(Modifier.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -337,7 +344,7 @@ private fun SelectionBar(vm: LumenViewModel, onExport: () -> Unit, onDelete: () 
 @Composable
 private fun EmptyState(onImport: () -> Unit) {
     val c = Ctrl.colors
-    Surface(shape = CardShape, color = c.surface, border = BorderStroke(1.dp, c.border), modifier = Modifier.fillMaxWidth()) {
+    Surface(shape = CardShape, color = c.surface, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             MonoLabel(tr(R.string.empty))
             Text(tr(R.string.no_photos_yet), style = CtrlType.title, color = c.text)
@@ -356,7 +363,7 @@ private fun Thumbnail(photo: Catalog.Photo, version: Int, selected: Boolean, mod
     val bmp by produceState<ImageBitmap?>(null, photo.id, version, photo.edited) {
         value = withContext(Dispatchers.IO) { ImageLoader.thumbnail(photo) }
     }
-    Box(modifier.background(c.surface).border(if (selected) 3.dp else 1.dp, if (selected) c.accent else c.border, ThumbShape)) {
+    Box(modifier.background(c.surface).border(if (selected) 3.dp else 0.dp, if (selected) c.accent else Color.Transparent, ThumbShape)) {
         bmp?.let { Image(it, contentDescription = photo.meta.name, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) }
         if (photo.meta.flag != 0 || photo.meta.rating > 0) {
             Row(

@@ -427,7 +427,7 @@ private fun CurveEditor(vm: LumenViewModel, channel: Int, color: Color, modifier
 
     fun toPt(o: Offset, w: Float, h: Float) = CurvePoint((o.x / w).coerceIn(0f, 1f), (1f - o.y / h).coerceIn(0f, 1f))
 
-    Surface(shape = CardShape, color = c.surface, border = BorderStroke(1.dp, c.border), modifier = modifier) {
+    Surface(shape = CardShape, color = c.surface, modifier = modifier) {
         Canvas(
             Modifier
                 .fillMaxSize()

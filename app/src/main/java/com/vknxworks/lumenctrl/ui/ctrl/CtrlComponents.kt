@@ -1,4 +1,6 @@
 package com.vknxworks.lumenctrl.ui.ctrl
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 
 import com.vknxworks.lumenctrl.R
 import com.vknxworks.lumenctrl.tr
@@ -45,9 +47,10 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 
-val SquircleSm = RoundedCornerShape(14.dp)   // 44dp buttons
-val SquircleMd = RoundedCornerShape(16.dp)   // nav items
-val CardShape = RoundedCornerShape(22.dp)    // cards, nav pill
+// Ctrl Tonal: no sharp edges. Buttons and nav items are pills, cards 28dp, menus 22dp.
+val SquircleSm = RoundedCornerShape(percent = 50)   // buttons
+val SquircleMd = RoundedCornerShape(22.dp)          // menus, snackbars
+val CardShape = RoundedCornerShape(28.dp)           // cards
 
 /** "LUMEN/CTRL" in mono, with the slash in the accent color. */
 @Composable
@@ -83,7 +86,7 @@ fun CtrlIconButton(
 ) {
     val c = Ctrl.colors
     val (bg, fg, border) = when (style) {
-        CtrlButtonStyle.Bordered -> Triple(c.surface, c.text, BorderStroke(1.dp, c.borderStrong))
+        CtrlButtonStyle.Bordered -> Triple(PulseColors.Tile, c.text, null)
         CtrlButtonStyle.Ghost -> Triple(Color.Transparent, c.text, null)
         CtrlButtonStyle.Accent -> Triple(c.accent, c.onAccent, null)
     }
@@ -111,8 +114,8 @@ fun CtrlButton(
     val accent = style == CtrlButtonStyle.Accent || selected
     Surface(
         onClick = onClick, shape = SquircleSm,
-        color = if (accent) c.accent else if (style == CtrlButtonStyle.Ghost) Color.Transparent else c.surface,
-        border = if (accent || style == CtrlButtonStyle.Ghost) null else BorderStroke(1.dp, c.borderStrong),
+        color = if (accent) c.accent else if (style == CtrlButtonStyle.Ghost) Color.Transparent else PulseColors.Tile,
+        border = null,
         modifier = modifier.height(44.dp),
     ) {
         Row(
@@ -206,32 +209,30 @@ fun CtrlSlider(
 
 data class NavItem(val label: String, val icon: ImageVector)
 
-/** Floating bottom nav: the active item is an accent pill with its label, the rest are icons. */
+/** The bottom tool bar, Ctrl Tonal style: a blurred pill; the active item is a soft accent pill with its label, the rest are icons. */
 @Composable
 fun CtrlNavPill(items: List<NavItem>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
-    val c = Ctrl.colors
-    Surface(
-        shape = CardShape, color = c.navBg, border = BorderStroke(1.dp, c.borderStrong),
-        modifier = modifier.fillMaxWidth().height(64.dp),
+    val pill = RoundedCornerShape(percent = 50)
+    Row(
+        modifier.fillMaxWidth().height(60.dp)
+            .shadow(24.dp, pill, ambientColor = Color.Black.copy(alpha = 0.4f), spotColor = Color.Black.copy(alpha = 0.4f))
+            .clip(pill).islandBar(pill)
+            .padding(horizontal = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(Modifier.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            items.forEachIndexed { i, item ->
-                if (i == selected) {
-                    Surface(onClick = { onSelect(i) }, shape = SquircleMd, color = c.accent, modifier = Modifier.height(48.dp)) {
-                        Row(Modifier.padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Icon(item.icon, null, tint = c.onAccent, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(8.dp))
-                            Text(item.label, style = CtrlType.button, color = c.onAccent)
-                        }
-                    }
-                } else {
-                    Surface(
-                        onClick = { onSelect(i) }, shape = SquircleMd, color = Color.Transparent,
-                        modifier = Modifier.weight(1f).height(48.dp).semantics { contentDescription = item.label },
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(item.icon, null, tint = c.muted, modifier = Modifier.size(20.dp))
-                        }
+        items.forEachIndexed { i, item ->
+            val on = i == selected
+            val bg by androidx.compose.animation.animateColorAsState(if (on) PulseColors.TabFill else Color.Transparent, label = "tab-bg")
+            val fg by androidx.compose.animation.animateColorAsState(if (on) PulseColors.TabInk else Ctrl.colors.muted, label = "tab-fg")
+            Surface(
+                onClick = { onSelect(i) }, shape = pill, color = bg,
+                modifier = (if (on) Modifier else Modifier.weight(1f)).height(48.dp).semantics { contentDescription = item.label },
+            ) {
+                Row(Modifier.padding(horizontal = if (on) 18.dp else 0.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+                    Icon(item.icon, null, tint = fg, modifier = Modifier.size(20.dp))
+                    if (on) {
+                        Spacer(Modifier.width(8.dp))
+                        Text(item.label, style = CtrlType.button, color = fg, maxLines = 1)
                     }
                 }
             }
@@ -252,12 +253,12 @@ fun CtrlChip(
     val c = Ctrl.colors
     Surface(
         onClick = onClick, shape = RoundedCornerShape(percent = 50),
-        color = if (selected) c.accent else c.surface,
-        border = if (selected) null else BorderStroke(1.dp, c.border),
+        color = if (selected) PulseColors.TabFill else PulseColors.Tile,
+        border = null,
         modifier = modifier.height(36.dp),
     ) {
         Row(Modifier.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            val fg = if (selected) c.onAccent else c.text
+            val fg = if (selected) PulseColors.TabInk else c.text
             if (swatch != null) { StatusDot(swatch, size = 10); Spacer(Modifier.width(8.dp)) }
             if (icon != null) { Icon(icon, null, tint = fg, modifier = Modifier.size(16.dp)); Spacer(Modifier.width(6.dp)) }
             Text(text, style = CtrlType.button.copy(fontSize = androidx.compose.ui.unit.TextUnit(13f, androidx.compose.ui.unit.TextUnitType.Sp)), color = fg)
@@ -302,7 +303,7 @@ fun LabeledSlider(
 fun CtrlToggle(checked: Boolean, onChange: (Boolean) -> Unit, contentDescription: String, modifier: Modifier = Modifier) {
     val c = Ctrl.colors
     Surface(
-        onClick = { onChange(!checked) }, shape = RoundedCornerShape(10.dp),
+        onClick = { onChange(!checked) }, shape = RoundedCornerShape(percent = 50),
         color = if (checked) c.accent else c.track,
         modifier = modifier.size(52.dp, 32.dp).semantics {
             this.contentDescription = contentDescription
@@ -338,7 +339,7 @@ fun CtrlTextField(
     leading: ImageVector? = null,
 ) {
     val c = Ctrl.colors
-    Surface(shape = SquircleSm, color = c.surface, border = BorderStroke(1.dp, c.borderStrong), modifier = modifier.height(48.dp)) {
+    Surface(shape = RoundedCornerShape(16.dp), color = PulseColors.Tile, modifier = modifier.height(48.dp)) {
         Row(Modifier.padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
             if (leading != null) { Icon(leading, null, tint = c.muted, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(10.dp)) }
             Box(Modifier.weight(1f)) {
@@ -382,7 +383,7 @@ fun CtrlMenu(expanded: Boolean, onDismiss: () -> Unit, content: @Composable andr
     val c = Ctrl.colors
     androidx.compose.material3.DropdownMenu(
         expanded = expanded, onDismissRequest = onDismiss,
-        containerColor = c.surface, shape = SquircleMd, border = BorderStroke(1.dp, c.borderStrong),
+        containerColor = c.navBg, shape = SquircleMd,
         content = content,
     )
 }
@@ -403,7 +404,7 @@ fun CtrlMenuItem(text: String, icon: ImageVector? = null, enabled: Boolean = tru
 fun CtrlSnackbar(data: SnackbarData) {
     val c = Ctrl.colors
     Surface(
-        shape = SquircleMd, color = c.surface, border = BorderStroke(1.dp, c.borderStrong),
+        shape = SquircleMd, color = c.navBg,
         modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
     ) {
         Row(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {

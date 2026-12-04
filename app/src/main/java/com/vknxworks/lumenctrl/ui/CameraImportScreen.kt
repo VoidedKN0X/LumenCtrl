@@ -1,4 +1,8 @@
 package com.vknxworks.lumenctrl.ui
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.shadow
+import com.vknxworks.lumenctrl.ui.ctrl.islandSource
+import com.vknxworks.lumenctrl.ui.ctrl.islandBar
 
 import com.vknxworks.lumenctrl.ui.ctrl.pulseBackground
 import com.vknxworks.lumenctrl.R
@@ -99,7 +103,7 @@ fun CameraImportScreen(vm: LumenViewModel) {
             contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 132.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.fillMaxSize().statusBarsPadding(),
+            modifier = Modifier.fillMaxSize().statusBarsPadding().islandSource(),
         ) {
             item(span = { GridItemSpan(maxLineSpan) }) {
                 Column(Modifier.padding(top = 16.dp, bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -140,10 +144,13 @@ fun CameraImportScreen(vm: LumenViewModel) {
             }
         }
 
+        // Ctrl Tonal: the floating bar is a pill that blurs the photos scrolling under it.
         Surface(
-            shape = CardShape, color = c.navBg, border = BorderStroke(1.dp, c.borderStrong),
+            shape = RoundedCornerShape(percent = 50), color = Color.Transparent,
             modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding()
-                .padding(start = 20.dp, end = 20.dp, bottom = 20.dp).fillMaxWidth().height(64.dp),
+                .padding(start = 20.dp, end = 20.dp, bottom = 20.dp).fillMaxWidth().height(60.dp)
+                .shadow(24.dp, RoundedCornerShape(percent = 50), ambientColor = Color.Black.copy(alpha = 0.4f), spotColor = Color.Black.copy(alpha = 0.4f))
+                .clip(RoundedCornerShape(percent = 50)).islandBar(),
         ) {
             Row(Modifier.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 CtrlButton(
@@ -172,7 +179,7 @@ private fun DeviceList(vm: LumenViewModel) {
             }
         }
         if (vm.camDevices.isEmpty()) {
-            Surface(shape = CardShape, color = c.surface, border = BorderStroke(1.dp, c.border), modifier = Modifier.fillMaxWidth()) {
+            Surface(shape = CardShape, color = c.surface, modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Icon(Icons.Outlined.Usb, null, tint = c.accentText, modifier = Modifier.size(28.dp))
                     Text(tr(R.string.connect_your_camera), style = CtrlType.title, color = c.text)
@@ -186,7 +193,7 @@ private fun DeviceList(vm: LumenViewModel) {
         }
         vm.camDevices.forEach { d ->
             Surface(
-                shape = CardShape, color = c.surface, border = BorderStroke(1.dp, c.border),
+                shape = CardShape, color = c.surface,
                 onClick = { vm.connectCamera(d) }, modifier = Modifier.fillMaxWidth(),
             ) {
                 Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -211,7 +218,7 @@ private fun CamThumb(vm: LumenViewModel, p: CamPhoto, selected: Boolean) {
             .aspectRatio(1f)
             .clip(shape)
             .background(c.surface)
-            .border(if (selected) 3.dp else 1.dp, if (selected) c.accent else c.border, shape)
+            .border(if (selected) 3.dp else 0.dp, if (selected) c.accent else Color.Transparent, shape)
             .clickable(role = Role.Checkbox, onClickLabel = if (selected) tr(R.string.deselect) else tr(R.string.select)) {
                 vm.camSelected = if (selected) vm.camSelected - p.handle else vm.camSelected + p.handle
             },

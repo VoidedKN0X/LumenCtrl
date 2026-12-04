@@ -245,7 +245,7 @@ private fun Section(title: String, content: @Composable () -> Unit) {
     val c = Ctrl.colors
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         MonoLabel(title, Modifier.padding(start = 4.dp))
-        Surface(shape = CardShape, color = c.surface, border = BorderStroke(1.dp, c.border)) {
+        Surface(shape = CardShape, color = c.surface) {
             Column { content() }
         }
     }

@@ -4,6 +4,18 @@ What changed in each LumenCtrl release. Every release on the [Releases page](htt
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## v0.12.0 (2026-12-04)
+
+Built and checked by CI only: nothing in this release had been run on a phone when it was published.
+
+### Changed
+- **LumenCtrl now looks like the other Ctrl apps (Ctrl Tonal).** It still used parts of the older design:
+  - The bottom bars of the library and USB camera import are now floating pills that blur the photos scrolling under them, with a soft shadow. With "Reduce transparency" on they stay solid.
+  - The editor's and video editor's tool bars are pills too: the active tool is a soft accent pill with its name, the others are icons.
+  - Buttons, chips and switches are fully rounded and filled with a tone from your wallpaper (or your chosen accent) instead of an outline. Selected chips use the same soft accent as the active tool.
+  - Cards are rounder (28dp) and have no outlines; text fields, menus and the snackbar lost their outlines as well.
+  - Unselected photo thumbnails no longer have a thin border; selected ones keep their accent ring.
+
 ## v0.11.0 (2026-12-04)
 
 Built and checked by CI only: nothing in this release had been run on a phone when it was published.
