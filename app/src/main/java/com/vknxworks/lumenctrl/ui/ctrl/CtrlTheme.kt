@@ -76,11 +76,8 @@ private fun variable(res: Int, w: Int) =
 
 val SystemSans: FontFamily = FontFamily.Default
 
-val JetBrainsMono = FontFamily(
-    variable(R.font.jetbrains_mono, 400),
-    variable(R.font.jetbrains_mono, 500),
-    variable(R.font.jetbrains_mono, 600),
-)
+/** The phone's own monospace font; no fonts are bundled. */
+val JetBrainsMono: FontFamily = FontFamily.Monospace
 
 /** Named text styles used across the series. */
 object CtrlType {

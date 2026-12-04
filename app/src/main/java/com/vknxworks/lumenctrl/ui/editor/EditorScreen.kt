@@ -113,6 +113,19 @@ private val toolItems = listOf(
 fun EditorScreen(vm: LumenViewModel) {
     val c = Ctrl.colors
     val st = remember { EditorState() }
+    val egg = com.vknxworks.lumenctrl.ui.ctrl.rememberEgg()
+    val surprise = tr(R.string.egg_shake)
+    // Easter egg: shake the phone while editing for a surprise look (one undo step).
+    ShakeDetector {
+        val r = kotlin.random.Random
+        vm.edit(surprise) { p ->
+            p.with(Param.TEMPERATURE, r.nextFloat() * 1.2f - 0.6f)
+                .with(Param.TINT, r.nextFloat() * 0.8f - 0.4f)
+                .with(Param.SATURATION, r.nextFloat() * 1.0f - 0.4f)
+                .with(Param.CONTRAST, r.nextFloat() * 0.6f - 0.1f)
+        }
+        egg.fire(surprise, com.vknxworks.lumenctrl.ui.ctrl.EggKind.Disco)
+    }
 
     Column(Modifier.fillMaxSize().pulseBackground().systemBarsPadding()) {
         TopBar(vm, st)
@@ -184,3 +197,27 @@ private fun TopBar(vm: LumenViewModel, st: EditorState) {
 
 /** Params shown as sliders for a group (hidden ones excluded). */
 internal fun sliderParams(group: Group) = Param.entries.filter { it.group == group && it.ui }
+
+
+/** Calls [onShake] on a firm shake (about 2.7 g), at most once every two seconds. */
+@Composable
+private fun ShakeDetector(onShake: () -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val latest = androidx.compose.runtime.rememberUpdatedState(onShake)
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        val sm = context.getSystemService(android.hardware.SensorManager::class.java)
+        val sensor = sm?.getDefaultSensor(android.hardware.Sensor.TYPE_ACCELEROMETER)
+        var last = 0L
+        val listener = object : android.hardware.SensorEventListener {
+            override fun onSensorChanged(e: android.hardware.SensorEvent) {
+                val (x, y, z) = Triple(e.values[0], e.values[1], e.values[2])
+                val g = kotlin.math.sqrt(x * x + y * y + z * z) / android.hardware.SensorManager.GRAVITY_EARTH
+                val now = android.os.SystemClock.elapsedRealtime()
+                if (g > 2.7f && now - last > 2000) { last = now; latest.value() }
+            }
+            override fun onAccuracyChanged(s: android.hardware.Sensor?, a: Int) {}
+        }
+        if (sensor != null) sm.registerListener(listener, sensor, android.hardware.SensorManager.SENSOR_DELAY_UI)
+        onDispose { sm?.unregisterListener(listener) }
+    }
+}
