@@ -1270,6 +1270,8 @@ class LumenViewModel(app: Application) : AndroidViewModel(app), com.vknxworks.lu
 
     fun exportCurrent(options: ExportOptions, share: Boolean) {
         val photo = openPhoto ?: return
+        // The shake egg's preview is not part of the edit: it goes, so what you see matches what is exported.
+        shakeLook = null
         viewModelScope.launch {
             catalog.saveParams(photo, params)
             exportPhotos(listOf(photo.id), options, share)
