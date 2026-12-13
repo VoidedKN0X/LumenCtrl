@@ -51,6 +51,7 @@ import com.vknxworks.lumenctrl.model.MixBand
 import com.vknxworks.lumenctrl.model.Param
 import com.vknxworks.lumenctrl.ui.ExportSheet
 import com.vknxworks.lumenctrl.ui.ctrl.Ctrl
+import com.vknxworks.lumenctrl.ui.ctrl.CtrlButton
 import com.vknxworks.lumenctrl.ui.ctrl.CtrlButtonStyle
 import com.vknxworks.lumenctrl.ui.ctrl.CtrlIconButton
 import com.vknxworks.lumenctrl.ui.ctrl.CtrlMenu
@@ -115,10 +116,11 @@ fun EditorScreen(vm: LumenViewModel) {
     val st = remember { EditorState() }
     val egg = com.vknxworks.lumenctrl.ui.ctrl.rememberEgg()
     val surprise = tr(R.string.egg_shake)
-    // Easter egg: shake the phone while editing for a surprise look (one undo step).
+    // Easter egg: shake the phone while editing for a surprise look. Only a preview: the edit is not changed or
+    // saved unless you tap Keep (then it's one undo step); Discard, any other edit or leaving the photo drops it.
     ShakeDetector {
         val r = kotlin.random.Random
-        vm.edit(surprise) { p ->
+        vm.previewShakeLook { p ->
             p.with(Param.TEMPERATURE, r.nextFloat() * 1.2f - 0.6f)
                 .with(Param.TINT, r.nextFloat() * 0.8f - 0.4f)
                 .with(Param.SATURATION, r.nextFloat() * 1.0f - 0.4f)
@@ -126,10 +128,16 @@ fun EditorScreen(vm: LumenViewModel) {
         }
         egg.fire(surprise, com.vknxworks.lumenctrl.ui.ctrl.EggKind.Disco)
     }
+    val shake = vm.shakeLook
+    if (shake != null && !shake.appliesTo(vm.params)) {
+        // The edit changed in another way: the preview no longer applies, so it goes.
+        androidx.compose.runtime.LaunchedEffect(shake) { vm.discardShakeLook() }
+    }
 
     Column(Modifier.fillMaxSize().pulseBackground().systemBarsPadding()) {
         TopBar(vm, st)
         ImageArea(vm, st, Modifier.weight(1f).fillMaxWidth().padding(top = 8.dp))
+        if (shake != null && shake.appliesTo(vm.params)) ShakeLookBar(vm, surprise)
         Box(Modifier.fillMaxWidth().height(262.dp)) {
             when (st.tool) {
                 Tool.PRESETS -> PresetPanel(vm)
@@ -192,6 +200,23 @@ private fun TopBar(vm: LumenViewModel, st: EditorState) {
         }
         Spacer(Modifier.size(8.dp))
         CtrlIconButton(Icons.Outlined.Download, tr(R.string.export_or_share), { st.sheet = Sheet.EXPORT }, style = CtrlButtonStyle.Accent, enabled = vm.preview != null)
+    }
+}
+
+/** Keep or Discard for the shake egg's preview look. */
+@Composable
+private fun ShakeLookBar(vm: LumenViewModel, label: String) {
+    Row(
+        Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        androidx.compose.material3.Text(
+            tr(R.string.shake_look_preview), Modifier.weight(1f),
+            style = androidx.compose.material3.MaterialTheme.typography.bodyMedium, color = Ctrl.colors.text,
+        )
+        CtrlButton(tr(R.string.shake_look_discard), onClick = vm::discardShakeLook, style = CtrlButtonStyle.Ghost)
+        CtrlButton(tr(R.string.shake_look_keep), onClick = { vm.keepShakeLook(label) }, style = CtrlButtonStyle.Accent)
     }
 }
 

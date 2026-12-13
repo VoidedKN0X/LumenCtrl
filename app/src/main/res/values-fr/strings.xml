@@ -633,4 +633,7 @@
     <string name="pulse_wallpaper_subtitle">Utiliser la couleur de votre fond d\'écran comme couleur d\'accent au lieu de celle de l\'app</string>
     <!-- Easter eggs -->
     <string name="egg_shake">Secoué, pas remué 🍸</string>
+    <string name="shake_look_preview">Look surprise : simple aperçu</string>
+    <string name="shake_look_discard">Annuler</string>
+    <string name="shake_look_keep">Garder</string>
 </resources>

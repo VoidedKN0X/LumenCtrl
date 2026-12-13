@@ -633,4 +633,7 @@
     <string name="pulse_wallpaper_subtitle">Nutze die Farbe deines Hintergrundbilds als Akzentfarbe statt der eigenen Farbe der App</string>
     <!-- Easter eggs -->
     <string name="egg_shake">Geschüttelt, nicht gerührt 🍸</string>
+    <string name="shake_look_preview">Überraschungs-Look: nur eine Vorschau</string>
+    <string name="shake_look_discard">Verwerfen</string>
+    <string name="shake_look_keep">Behalten</string>
 </resources>

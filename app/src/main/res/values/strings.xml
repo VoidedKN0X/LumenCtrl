@@ -635,4 +635,7 @@
     <string name="pulse_wallpaper_subtitle">Use your wallpaper\'s colour as the accent instead of this app\'s own</string>
     <!-- Easter eggs -->
     <string name="egg_shake">Shaken, not stirred 🍸</string>
+    <string name="shake_look_preview">Surprise look: only a preview</string>
+    <string name="shake_look_discard">Discard</string>
+    <string name="shake_look_keep">Keep</string>
 </resources>

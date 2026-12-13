@@ -6,6 +6,9 @@ To publish a new version: bump `versionCode` and `versionName` in `app/build.gra
 
 ## Unreleased
 
+### Fixed
+- **Shaking the phone no longer changes your photo's edit.** The hidden shake easter egg in the editor used to apply random colours (temperature, tint, saturation, contrast) straight to the edit and save it, so a bump or a shake in your hand quietly changed the photo. Now the surprise look is only a preview: the photo shows it with a small bar under it ("Surprise look: only a preview") with **Keep** and **Discard**. Keep makes it a normal edit you can undo; Discard, moving any slider or other edit, undo/redo, exporting or leaving the photo throw the preview away, and your edit stays exactly as it was. Nothing is saved until you tap Keep. Texts in English, Dutch, French and German.
+
 ### Documentation
 - README: the Ctrl series table now lists DiagCtrl, the new offline phone test and report app. Docs only; the app itself is unchanged.
 

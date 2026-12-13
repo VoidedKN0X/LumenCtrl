@@ -825,6 +825,7 @@ class LumenViewModel(app: Application) : AndroidViewModel(app), com.vknxworks.lu
     // ---- Editor lifecycle ----
 
     fun open(photo: Catalog.Photo) {
+        shakeLook = null
         if (photo.isVideo) { openVideo(photo); return }
         openPhoto = photo
         preview = null
@@ -931,6 +932,7 @@ class LumenViewModel(app: Application) : AndroidViewModel(app), com.vknxworks.lu
     }
 
     fun close() {
+        shakeLook = null
         val photo = openPhoto ?: return
         val finalParams = params
         val keepAi = (listOf(finalParams) + versions.map { it.params }).flatMap { p -> p.masks.map { it.id } }.toSet()
@@ -1129,6 +1131,30 @@ class LumenViewModel(app: Application) : AndroidViewModel(app), com.vknxworks.lu
         persist()
         syncRemovals()
     }
+
+    /**
+     * The shake easter egg's surprise look: a preview only, never saved or put in the history until [keepShakeLook].
+     * See [com.vknxworks.lumenctrl.ui.editor.ShakePreview].
+     */
+    internal var shakeLook by mutableStateOf<com.vknxworks.lumenctrl.ui.editor.ShakePreview<EditParams>?>(null)
+        private set
+
+    /** Shows a random look over the current edit, without changing the edit. */
+    fun previewShakeLook(look: (EditParams) -> EditParams) {
+        if (openPhoto == null) return
+        val base = params
+        shakeLook = com.vknxworks.lumenctrl.ui.editor.ShakePreview(base, look(base))
+    }
+
+    /** Keep: the look becomes one normal edit step (undo takes it back). Does nothing if the edit changed meanwhile. */
+    fun keepShakeLook(label: String) {
+        val preview = shakeLook ?: return
+        shakeLook = null
+        if (preview.appliesTo(params)) edit(label) { preview.kept(it) }
+    }
+
+    /** Discard: the preview goes away; the edit was never touched. */
+    fun discardShakeLook() { shakeLook = null }
 
     /** A discrete edit with its own history step. */
     fun edit(label: String, transform: (EditParams) -> EditParams) {

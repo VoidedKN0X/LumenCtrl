@@ -218,7 +218,9 @@ fun ImageArea(vm: LumenViewModel, st: EditorState, modifier: Modifier) {
     }
 
     Box(modifier.onSizeChanged { size = it }) {
-        GlCanvas(bmp, params, options, if (showHistogram) { h -> vm.histogram = h } else null, atlas, vm.sourceGain, vm.denoised, Modifier.fillMaxSize())
+        // The shake egg's look is a preview drawn over the real edit; it never becomes part of it until Keep.
+        val shown = vm.shakeLook?.shownFor(params) ?: params
+        GlCanvas(bmp, shown, options, if (showHistogram) { h -> vm.histogram = h } else null, atlas, vm.sourceGain, vm.denoised, Modifier.fillMaxSize())
         if (hdrViewOn) vm.hdrPreview?.let { hdr ->
             androidx.compose.foundation.Image(
                 hdr.asImageBitmap(), androidx.compose.ui.res.stringResource(com.vknxworks.lumenctrl.R.string.hdr_preview),
