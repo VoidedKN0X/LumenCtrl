@@ -100,7 +100,7 @@ fun CameraImportScreen(vm: LumenViewModel) {
     Box(Modifier.fillMaxSize().pulseBackground()) {
         LazyVerticalGrid(
             columns = GridCells.Adaptive(104.dp),
-            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 132.dp),
+            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 124.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier.fillMaxSize().statusBarsPadding().islandSource(),
@@ -148,7 +148,7 @@ fun CameraImportScreen(vm: LumenViewModel) {
         Surface(
             shape = RoundedCornerShape(percent = 50), color = Color.Transparent,
             modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding()
-                .padding(start = 20.dp, end = 20.dp, bottom = 20.dp).fillMaxWidth().height(60.dp)
+                .padding(start = 20.dp, end = 20.dp, bottom = 12.dp).fillMaxWidth().height(60.dp)
                 .shadow(24.dp, RoundedCornerShape(percent = 50), ambientColor = Color.Black.copy(alpha = 0.4f), spotColor = Color.Black.copy(alpha = 0.4f))
                 .clip(RoundedCornerShape(percent = 50)).islandBar(),
         ) {

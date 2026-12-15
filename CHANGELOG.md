@@ -4,7 +4,10 @@ What changed in each LumenCtrl release. Every release on the [Releases page](htt
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
-## Unreleased
+## v0.12.2 (2026-12-15)
+
+### Changed
+- **The floating bars sit lower.** The bottom bars of the library and USB camera import are now 12 dp above the navigation bar instead of 20 dp, like the tab bar in every other Ctrl app, so they cover less of your photos. Pop-up messages above the bar and the room left at the end of the photo grid move down with them, so the gaps stay the same. The editor's tool bars were already there.
 
 ### Documentation
 - README: the Ctrl series table now lists AuthCtrl, the new offline two-factor authenticator (TOTP, HOTP, Steam, Yandex and mOTP codes in an encrypted vault, with Aegis-compatible backups). Docs only; the app itself is unchanged.

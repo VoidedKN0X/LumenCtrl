@@ -206,7 +206,7 @@ private fun LumenApp(vm: LumenViewModel) {
                 }
             }
         }
-        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 92.dp)) { CtrlSnackbar(it) }
+        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 84.dp)) { CtrlSnackbar(it) }
     }
 }
 
