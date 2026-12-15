@@ -1,4 +1,9 @@
 package com.vknxworks.lumenctrl
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.only
 
 import com.vknxworks.lumenctrl.ui.ctrl.pulseBackground
 import com.vknxworks.lumenctrl.ui.ctrl.PulseStatusBarHost
@@ -63,7 +68,11 @@ class MainActivity : ComponentActivity() {
         AppStrings.init(this)
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        if (savedInstanceState == null) handleShareIntent(intent)
+        handledIntents = savedInstanceState?.getStringArrayList("handled_intents").orEmpty()
+        if (savedInstanceState == null || isNewIntent(intent)) {
+            markHandled(intent)
+            handleShareIntent(intent)
+        }
         setContent {
             CtrlTheme(vm.settings.accent) {
                 PulseStatusBarHost(LocalCtrl.current.isDark) {
@@ -107,7 +116,31 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        markHandled(intent)
         handleShareIntent(intent)
+    }
+
+    // Intents already taken, kept across process death: a task whose process Android ended in the background comes
+    // back with the intent that reopened it (a notification, a shortcut, a link) as its own, and that one must be
+    // taken; one taken before the process ended must not be taken twice. Only a hash of each is kept.
+    private var handledIntents: List<String> = emptyList()
+
+    private fun intentKey(i: android.content.Intent): String {
+        val raw = listOf(i.action, i.dataString, i.type, i.extras?.keySet()?.sorted()?.joinToString(",") { k -> "$k=${i.extras?.get(k)}" })
+            .joinToString("|")
+        return java.security.MessageDigest.getInstance("SHA-256").digest(raw.toByteArray()).joinToString("") { "%02x".format(it) }
+    }
+
+    private fun isNewIntent(i: android.content.Intent?): Boolean =
+        i?.action != null && i.action != android.content.Intent.ACTION_MAIN && intentKey(i) !in handledIntents
+
+    private fun markHandled(i: android.content.Intent?) {
+        if (i != null) handledIntents = (handledIntents - intentKey(i) + intentKey(i)).takeLast(10)
+    }
+
+    override fun onSaveInstanceState(outState: android.os.Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putStringArrayList("handled_intents", ArrayList(handledIntents))
     }
 
 
@@ -185,7 +218,9 @@ private fun LumenApp(vm: LumenViewModel) {
         context.startActivity(Intent.createChooser(send, shareTitle))
     }
 
-    Box(Modifier.fillMaxSize().pulseBackground()) {
+    // Sideways, the navigation buttons and the camera cutout sit at the left or right edge: the screens keep clear of
+    // them (the background still runs edge to edge).
+    Box(Modifier.fillMaxSize().pulseBackground().windowInsetsPadding(sideInsets())) {
         when (vm.screen) {
             Screen.EDITOR -> if (vm.openPhoto != null) EditorScreen(vm) else LibraryScreen(vm)
             Screen.SLIDESHOW -> SlideshowScreen(vm)
@@ -224,3 +259,9 @@ private fun LegacyLockScreen(onUnlock: () -> Unit) {
         }
     }
 }
+
+/** The navigation bar and the display cutout when they sit at the left or right edge (phone on its side). */
+@Composable
+private fun sideInsets(): androidx.compose.foundation.layout.WindowInsets =
+    androidx.compose.foundation.layout.WindowInsets.navigationBars.union(androidx.compose.foundation.layout.WindowInsets.displayCutout)
+        .only(androidx.compose.foundation.layout.WindowInsetsSides.Horizontal)

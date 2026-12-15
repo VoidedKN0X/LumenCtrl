@@ -214,8 +214,6 @@ fun SettingsScreen(vm: LumenViewModel) {
             Divider()
             CtrlRow(tr(R.string.ai_denoise), tr(R.string.nafnet_and_u_net_models_from))
             Divider()
-            CtrlRow(tr(R.string.fonts), tr(R.string.space_grotesk_and_jetbrains_mono_sil))
-            Divider()
             CtrlRow(tr(R.string.licence), tr(R.string.gpl_3_0_source_at_github))
             Divider()
             val ctx = androidx.compose.ui.platform.LocalContext.current

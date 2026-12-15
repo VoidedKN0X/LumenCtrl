@@ -10,6 +10,12 @@ Part of the [Ctrl series](#the-ctrl-series) by VKNXWorks.
 
 <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/VoidedKN0X/LumenCtrl"><img src=".github/assets/badge_obtainium.png" alt="Get it on Obtainium" height="80"></a> <a href="https://voidedkn0x.github.io/CtrlF-Droid/"><img src=".github/assets/badge_ctrlf-droid.png" alt="Get it from our F-Droid repo" height="80"></a>
 
+## Screenshots
+
+<p>
+<img src=".github/assets/screenshots/1-library.png" width="200" alt="Library"> <img src=".github/assets/screenshots/2-editor.png" width="200" alt="Editor">
+</p>
+
 ## Features
 
 - **Works fully offline.** LumenCtrl doesn't have the internet permission and never goes online. No account, no sign-in, no cloud
@@ -51,7 +57,7 @@ Part of the [Ctrl series](#the-ctrl-series) by VKNXWorks.
 - **Settings export and import:** your privacy switches, accent and export defaults in a small file; importing shows every setting it would change first, never touches the app lock, and can only make privacy stricter (it can turn "Hide in screenshots" or "Hide in recent apps" on but never off, and can't make exports keep more metadata than you chose)
 - **App lock** with an app PIN and optional fingerprint, the same as every Ctrl app, and **Hide in screenshots** / **Hide in recent apps** (all off until you turn them on)
 - **In your language:** English, Dutch, French and German, following the phone's language setting, or the language you pick for LumenCtrl in Android's per-app language setting (no setting in the app itself)
-- **Ctrl / Pulse look**, shared by every Ctrl app: dark and light, high contrast, four accent colors, your phone's own font and JetBrains Mono
+- **Ctrl / Pulse look**, shared by every Ctrl app: dark and light, high contrast, four accent colors, your phone's own fonts (none bundled)
 
 ## Requirements
 
@@ -286,6 +292,6 @@ Native apps for self-hosted services and everyday tools, all with the same desig
 
 LumenCtrl is licensed under the [GNU General Public License v3.0](LICENSE). © VKNXWorks
 
-Font, bundled in the app (nothing is downloaded): [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono), under the SIL Open Font License 1.1 ([FONT-LICENSE-JetBrainsMono.txt](FONT-LICENSE-JetBrainsMono.txt)). Everything else uses your phone's own font.
+Fonts: none bundled; the app uses your phone's own fonts.
 
 AI models: see [Bundled AI models](#bundled-ai-models). On-device inference: [LiteRT](https://github.com/google-ai-edge/LiteRT), Apache 2.0.

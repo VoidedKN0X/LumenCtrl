@@ -4,6 +4,18 @@ What changed in each LumenCtrl release. Every release on the [Releases page](htt
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## v0.12.3 (2026-12-16)
+
+Checked on a phone (Android 17) with made-up pictures copied into the app's own library (no photos of the phone's owner): the library, the editor, Settings, large text and display size, and landscape.
+
+### Fixed
+- **A shared picture or "Edit in LumenCtrl" works after Android closed the app in the background.** Opening LumenCtrl that way after Android had ended it to free memory could ignore the picture; one already handled is never imported twice.
+- **Landscape: nothing sits under the navigation buttons or the camera cutout.** The background still runs edge to edge.
+- **No stale font credit.** Settings no longer lists Space Grotesk and JetBrains Mono: the app uses your phone's fonts.
+
+### Documentation
+- README: LumenCtrl bundles no fonts, so the font licence note and file are gone.
+
 ## v0.12.2 (2026-12-15)
 
 ### Changed

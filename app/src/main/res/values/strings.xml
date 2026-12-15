@@ -301,8 +301,6 @@
     <string name="ai_masks">AI masks</string>
     <string name="deeplab_v3_and_selfie_multiclass_mediapipe">DeepLab v3 and Selfie Multiclass (MediaPipe, Apache 2.0) on TensorFlow Lite. Bundled; runs on this phone.</string>
     <string name="nafnet_and_u_net_models_from">NAFNet and U-Net models from Raspberry Pi\'s AI_denoise (BSD-2-Clause, © 2025 Raspberry Pi Ltd). Bundled; runs on this phone.</string>
-    <string name="fonts">Fonts</string>
-    <string name="space_grotesk_and_jetbrains_mono_sil">Space Grotesk and JetBrains Mono, SIL Open Font License</string>
     <string name="licence">Licence</string>
     <string name="gpl_3_0_source_at_github">GPL-3.0 · source at github.com/VoidedKN0X/LumenCtrl</string>
     <string name="version">Version</string>
