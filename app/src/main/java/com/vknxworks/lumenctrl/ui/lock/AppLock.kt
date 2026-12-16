@@ -69,6 +69,7 @@ import androidx.compose.ui.platform.WindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
@@ -762,7 +763,7 @@ private fun PinPadScreen(
                                     container = Ctrl.colors.accent,
                                     border = null,
                                     description = null,
-                                ) { Text(confirmLabel.uppercase(), style = CtrlType.button, color = Ctrl.colors.onAccent, maxLines = 1) }
+                                ) { Text(confirmLabel.uppercase(), style = CtrlType.button, color = Ctrl.colors.onAccent, maxLines = 1, overflow = TextOverflow.Ellipsis, autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = CtrlType.button.fontSize * 0.6f, maxFontSize = CtrlType.button.fontSize, stepSize = 1.sp)) }
                                 onBiometric != null -> PadKey(
                                     enabled = true,
                                     onClick = onBiometric,

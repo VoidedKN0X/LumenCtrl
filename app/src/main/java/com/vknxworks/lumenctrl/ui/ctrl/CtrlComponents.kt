@@ -2,6 +2,7 @@ package com.vknxworks.lumenctrl.ui.ctrl
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 
+import androidx.compose.ui.text.style.TextOverflow
 import com.vknxworks.lumenctrl.R
 import com.vknxworks.lumenctrl.tr
 import androidx.compose.foundation.BorderStroke
@@ -232,7 +233,7 @@ fun CtrlNavPill(items: List<NavItem>, selected: Int, onSelect: (Int) -> Unit, mo
                     Icon(item.icon, null, tint = fg, modifier = Modifier.size(20.dp))
                     if (on) {
                         Spacer(Modifier.width(8.dp))
-                        Text(item.label, style = CtrlType.button, color = fg, maxLines = 1)
+                        Text(item.label, style = CtrlType.button, color = fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }
