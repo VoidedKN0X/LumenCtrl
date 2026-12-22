@@ -13,7 +13,10 @@ Part of the [Ctrl series](#the-ctrl-series) by VKNXWorks.
 ## Screenshots
 
 <p>
-<img src=".github/assets/screenshots/1-library.png" width="200" alt="Library"> <img src=".github/assets/screenshots/2-editor.png" width="200" alt="Editor">
+<img src=".github/assets/screenshots/1-library.png" width="200" alt="Library">
+<img src=".github/assets/screenshots/2-editor.png" width="200" alt="Editor">
+<img src=".github/assets/screenshots/3-masks.png" width="200" alt="Masks">
+<img src=".github/assets/screenshots/4-presets.png" width="200" alt="Presets">
 </p>
 
 ## Features
