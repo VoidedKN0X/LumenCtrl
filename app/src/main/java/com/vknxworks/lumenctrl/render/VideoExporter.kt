@@ -31,6 +31,20 @@ import kotlin.math.roundToInt
  * copied (trimmed) when it can be. Several clips make a reel.
  */
 object VideoExporter {
+    /** Frames per second of [clip] as it will play in the export (its speed included). */
+    private fun sourceFps(clip: Clip): Int = runCatching {
+        val ex = MediaExtractor().apply { setDataSource(clip.file.path) }
+        try {
+            val f = (0 until ex.trackCount).map { ex.getTrackFormat(it) }.first { it.getString(MediaFormat.KEY_MIME)!!.startsWith("video/") }
+            val reported = if (f.containsKey(MediaFormat.KEY_FRAME_RATE)) runCatching { f.getInteger(MediaFormat.KEY_FRAME_RATE).toFloat() }.getOrElse { f.getFloat(MediaFormat.KEY_FRAME_RATE) } else null
+            val frames = if (f.containsKey("frame-count")) runCatching { f.getLong("frame-count") }.getOrElse { f.getInteger("frame-count").toLong() } else null
+            val duration = if (f.containsKey(MediaFormat.KEY_DURATION)) f.getLong(MediaFormat.KEY_DURATION) else null
+            VideoRate.of(reported, frames, duration, clip.params.video.speed)
+        } finally {
+            ex.release()
+        }
+    }.getOrDefault(VideoRate.DEFAULT_FPS)
+
     class Clip(
         val file: File,
         val params: EditParams,
@@ -67,10 +81,12 @@ object VideoExporter {
         val audio = mixed?.format ?: audioPlan(clips)
         val totalUs = clips.sumOf { c -> ((c.params.video.end(c.durationMs) - c.params.video.trimStartMs) * 1000 / c.params.video.speed).toLong() }.coerceAtLeast(1)
 
+        // The source's own frame rate (a 60 fps clip stays 60 fps): every frame is rendered with its own time below.
+        val fps = VideoRate.ofReel(clips.map { sourceFps(it) })
         val format = MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC, ow, oh).apply {
             setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface)
-            setInteger(MediaFormat.KEY_BIT_RATE, max(4_000_000, (ow.toLong() * oh * 30 * 0.13).toInt()))
-            setInteger(MediaFormat.KEY_FRAME_RATE, 30)
+            setInteger(MediaFormat.KEY_BIT_RATE, VideoRate.bitRate(ow, oh, fps))
+            setInteger(MediaFormat.KEY_FRAME_RATE, fps)
             setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 1)
         }
         val encoder = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_VIDEO_AVC)

@@ -33,8 +33,11 @@ enum class ExportFormat(val label: String, val ext: String, val mime: String) {
     val heif: Boolean get() = this == HEIC || this == AVIF
 }
 
-enum class MetadataMode(val label: String) {
-    NO_LOCATION(tr(R.string.keep_remove_location)), ALL(tr(R.string.keep_all)), NONE(tr(R.string.strip_all)),
+enum class MetadataMode(private val labelText: Any) {
+    NO_LOCATION(R.string.keep_remove_location), ALL(R.string.keep_all), NONE(R.string.strip_all);
+
+    /** In the language the app is shown in right now (not the one it started in). */
+    val label: String get() = com.vknxworks.lumenctrl.labelOf(labelText)
 }
 
 data class ExportOptions(

@@ -434,7 +434,7 @@
     <string name="trim">Kürzen</string>
     <string name="cant_play_this_video_x">Dieses Video kann nicht abgespielt werden: %1$s</string>
     <string name="resolution">Auflösung</string>
-    <string name="h_264_mp4_30_fps_edits">H.264 MP4, 30 fps. Bearbeitungen, Kürzung und Geschwindigkeit werden angewendet; der Originalton wird bei normaler Geschwindigkeit übernommen.</string>
+    <string name="h_264_mp4_30_fps_edits">H.264 MP4 mit der Bildrate des Clips. Bearbeitungen, Kürzung und Geschwindigkeit werden angewendet; der Originalton wird bei normaler Geschwindigkeit übernommen.</string>
     <string name="keep_remove_location">Behalten, ohne Standort</string>
     <string name="keep_all">Alles behalten</string>
     <string name="strip_all">Alles entfernen</string>
@@ -523,7 +523,7 @@
     <!-- Library export and import -->
     <string name="library_backup">Mediathek-Sicherung</string>
     <string name="export_library">Mediathek exportieren</string>
-    <string name="export_library_subtitle">Jedes Foto und Video mit Bearbeitungen, Versionen, Bewertungen, Alben, KI-Masken, Musik, deinen Presets und LUTs, in einer ZIP-Datei. Nicht verschlüsselt: Bewahre sie sicher auf.</string>
+    <string name="export_library_subtitle">Jedes Foto und Video mit Bearbeitungen, Versionen, Bewertungen, Alben, KI-Masken, Musik, deinen Presets und LUTs, in einer Datei. Du wählst ein Passwort, um sie zu schützen.</string>
     <string name="import_library">Mediathek importieren</string>
     <string name="import_library_subtitle">Fügt hinzu, was in einer LumenCtrl-Mediathekdatei ist. Nichts in deiner Mediathek wird ersetzt oder gelöscht.</string>
     <string name="import_">Importieren</string>
@@ -634,4 +634,17 @@
     <string name="shake_look_preview">Überraschungs-Look: nur eine Vorschau</string>
     <string name="shake_look_discard">Verwerfen</string>
     <string name="shake_look_keep">Behalten</string>
+    <string name="protect_password">Passwort</string>
+    <string name="protect_password_repeat">Dasselbe Passwort noch einmal</string>
+    <string name="protect_password_short">Verwende mindestens 8 Zeichen</string>
+    <string name="protect_password_mismatch">Die Passwörter stimmen nicht überein</string>
+    <string name="protect_plain">Ohne Passwort</string>
+    <string name="protect_plain_title">Ungeschützt speichern?</string>
+    <string name="protect_wrong_password">Falsches Passwort</string>
+    <string name="protect_damaged">Diese Datei ist beschädigt oder unvollständig</string>
+    <string name="protect_working">Wird geöffnet…</string>
+    <string name="export_library_password_body">Wähle ein Passwort für die Datei, mindestens 8 Zeichen. Schreib es auf: Ohne es kann die Datei nicht geöffnet werden, auch nicht von dir. Nur LumenCtrl öffnet die Datei (Mediathek importieren); sie ist kein gewöhnliches ZIP.</string>
+    <string name="export_library_plain_body">Die Datei wird ein gewöhnliches ZIP: Jeder, der sie bekommt, kann alle deine Fotos und Videos sehen und wo sie aufgenommen wurden. Mach das nur, wenn du sie mit einem anderen Programm öffnen musst.</string>
+    <string name="import_library_password_body">Diese Mediathekdatei ist geschützt. Gib das Passwort ein, mit dem sie exportiert wurde.</string>
+    <string name="protect_open">Öffnen</string>
 </resources>

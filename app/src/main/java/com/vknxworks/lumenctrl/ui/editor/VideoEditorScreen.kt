@@ -1,5 +1,6 @@
 package com.vknxworks.lumenctrl.ui.editor
 
+import androidx.compose.foundation.horizontalScroll
 import com.vknxworks.lumenctrl.ui.ctrl.pulseBackground
 import com.vknxworks.lumenctrl.R
 import com.vknxworks.lumenctrl.tr
@@ -91,7 +92,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
-private val videoTools = listOf(
+/** Made when shown: the names follow a change of the app's language. */
+private fun videoTools() = listOf(
     NavItem(tr(R.string.presets), Icons.Outlined.AutoAwesome),
     NavItem(tr(R.string.edit), Icons.Outlined.Tune),
     NavItem(tr(R.string.crop), Icons.Outlined.Crop),
@@ -157,7 +159,9 @@ fun VideoEditorScreen(vm: LumenViewModel) {
         vm.refreshVideoFrame(position)
     }
 
-    Column(Modifier.fillMaxSize().pulseBackground().systemBarsPadding()) {
+    EditorFrame(
+        panelHeight = 200.dp,
+        top = {
         Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             CtrlIconButton(Icons.AutoMirrored.Outlined.ArrowBack, tr(R.string.back_to_library), { player?.pause(); runCatching { musicPlayer?.pause() }; vm.close() })
             Spacer(Modifier.size(10.dp))
@@ -167,8 +171,8 @@ fun VideoEditorScreen(vm: LumenViewModel) {
             Spacer(Modifier.size(8.dp))
             CtrlIconButton(Icons.Outlined.Download, tr(R.string.export_video), { player?.pause(); playing = false; showExport = true }, style = CtrlButtonStyle.Accent)
         }
-
-        Box(Modifier.weight(1f).fillMaxWidth().padding(top = 8.dp)) {
+        },
+        picture = { Box(Modifier.fillMaxSize()) {
             VideoCanvas(vm, st, cropping = tool == 2, onPlayer = { mp ->
                 player = mp
                 mp.seekTo(vm.params.video.trimStartMs, MediaPlayer.SEEK_CLOSEST)
@@ -192,23 +196,21 @@ fun VideoEditorScreen(vm: LumenViewModel) {
                     androidx.compose.material3.Icon(if (playing) Icons.Outlined.Pause else Icons.Outlined.PlayArrow, if (playing) tr(R.string.pause) else tr(R.string.play), tint = c.onAccent)
                 }
             }
-        }
-
-        Timeline(vm, position, duration) { ms ->
+        } },
+        below = { Timeline(vm, position, duration) { ms ->
             player?.seekTo(ms, MediaPlayer.SEEK_CLOSEST); position = ms
             if (!playing) vm.refreshVideoFrame(ms)
-        }
-
-        Box(Modifier.fillMaxWidth().height(200.dp)) {
+        } },
+        panel = {
             when (tool) {
                 0 -> PresetPanel(vm)
                 1 -> EditPanel(vm, st)
                 2 -> CropPanel(vm)
                 else -> VideoPanel(vm, photo.meta.hasAudio, duration)
             }
-        }
-        CtrlNavPill(videoTools, tool, { tool = it }, Modifier.padding(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 12.dp))
-    }
+        },
+        bar = { CtrlNavPill(videoTools(), tool, { tool = it }, Modifier.padding(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 12.dp)) },
+    )
 
     if (showExport) VideoExportSheet(onDismiss = { showExport = false }) { edge, share ->
         showExport = false
@@ -235,7 +237,7 @@ private fun VideoPanel(vm: LumenViewModel, hasAudio: Boolean, duration: Long) {
                 CtrlToggle(!v.mute, { on -> vm.edit(if (on) tr(R.string.unmute) else tr(R.string.mute)) { it.copy(video = it.video.copy(mute = !on)) } }, tr(R.string.sound))
             }
         } else MonoLabel(tr(R.string.no_audio_track))
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
             MonoLabel(tr(R.string.speed), Modifier.padding(end = 6.dp))
             VideoEdit.SPEEDS.forEach { s ->
                 CtrlChip("${if (s == 0.5f) "0.5" else s.toInt()}×", v.speed == s, onClick = { vm.edit(tr(R.string.speed_x_x, s)) { it.copy(video = it.video.copy(speed = s)) } })
@@ -346,18 +348,21 @@ private fun VideoCanvas(vm: LumenViewModel, st: EditorState, cropping: Boolean, 
     val ground = c.bg
 
     DisposableEffect(photo.id) {
+        // Set when the page goes away (turning the phone, another language): the GL thread can still hand over a surface
+        // after that, and the released player would answer with an error that isn't about the video.
+        var gone = false
         renderer.onSurface = { surface ->
             main.post {
-                runCatching {
+                if (gone) surface.release() else runCatching {
                     player.reset()
                     player.setDataSource(photo.original.path)
                     player.setSurface(surface)
                     player.setOnPreparedListener { onPlayer(it) }
                     player.prepareAsync()
-                }.onFailure { vm.toast(tr(R.string.cant_play_this_video_x, it.message)) }
+                }.onFailure { vm.toast(tr(R.string.cant_play_this_video_x, it.message ?: it.javaClass.simpleName)) }
             }
         }
-        onDispose { runCatching { player.release() }; renderer.release() }
+        onDispose { gone = true; renderer.onSurface = null; runCatching { player.release() }; renderer.release() }
     }
 
     AndroidView(

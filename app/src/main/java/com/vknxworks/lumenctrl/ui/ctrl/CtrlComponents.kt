@@ -344,7 +344,7 @@ fun CtrlTextField(
         Row(Modifier.padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
             if (leading != null) { Icon(leading, null, tint = c.muted, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(10.dp)) }
             Box(Modifier.weight(1f)) {
-                if (value.isEmpty()) Text(placeholder, style = CtrlType.body, color = c.muted)
+                if (value.isEmpty()) Text(placeholder, style = CtrlType.body, color = c.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 androidx.compose.foundation.text.BasicTextField(
                     value = value, onValueChange = onChange, singleLine = true,
                     textStyle = CtrlType.body.copy(color = c.text),

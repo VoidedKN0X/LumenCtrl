@@ -35,16 +35,24 @@ class LibraryArchive(private val context: Context) {
 
     class NotALibrary : Exception()
 
+    /** The file is a password-protected library ([ProtectedFile]) and no password was given. */
+    class NeedsPassword : Exception()
+
     // ------------------------------------------------------------------ export
 
-    /** Writes the whole library to [uri]. [onProgress] gets (files done, files in total). Call off the main thread. */
-    fun export(uri: Uri, onProgress: (Int, Int) -> Unit) {
+    /**
+     * Writes the whole library to [uri]. With a [password] the ZIP is written password-protected ([ProtectedFile]:
+     * encrypted while it is written, never as an ordinary ZIP first). [onProgress] gets (files done, files in
+     * total). Call off the main thread.
+     */
+    fun export(uri: Uri, password: CharArray?, onProgress: (Int, Int) -> Unit) {
         val files = libDir.listFiles().orEmpty().filter { it.isFile && LIBRARY_FILE.matches(it.name) }.sortedBy { it.name }
         val luts = Luts.list()
         val presets = File(context.filesDir, "presets.json").takeIf { it.exists() }
         val total = files.size + luts.size + 2
         var done = 0
-        val out: OutputStream = context.contentResolver.openOutputStream(uri, "wt") ?: error("Can't write there")
+        val raw: OutputStream = context.contentResolver.openOutputStream(uri, "wt") ?: error("Can't write there")
+        val out: OutputStream = if (password != null) ProtectingOutputStream(raw.buffered(1 shl 16), password) else raw
         ZipOutputStream(out.buffered(1 shl 16)).use { zip ->
             // Photos and videos are already compressed; fast compression is enough for the rest.
             zip.setLevel(Deflater.BEST_SPEED)
@@ -85,13 +93,17 @@ class LibraryArchive(private val context: Context) {
 
     // ------------------------------------------------------------------ import
 
-    /** Reads what's in the file without changing anything. Throws [NotALibrary] for anything else. */
-    fun inspect(uri: Uri): Summary {
+    /**
+     * Reads what's in the file without changing anything. Throws [NotALibrary] for anything else, [NeedsPassword]
+     * for a protected file when [password] is null, and [ProtectedFileException] for a wrong password or a
+     * protected file that is damaged.
+     */
+    fun inspect(uri: Uri, password: CharArray? = null): Summary {
         val existing = existingIds()
         var manifest = false
         val photos = HashSet<String>()
         var albums = 0; var presets = 0; var luts = 0; var bytes = 0L
-        read(uri) { name, input ->
+        read(uri, password) { name, input ->
             when {
                 name == MANIFEST -> {
                     val o = runCatching { JSONObject(String(readLimited(input, 64 * 1024))) }.getOrNull()
@@ -122,7 +134,7 @@ class LibraryArchive(private val context: Context) {
      * Adds everything from the file that isn't here yet. Files are first written to a private staging folder and only
      * moved into the library once the whole file was read, so a broken file adds nothing. Call off the main thread.
      */
-    fun import(uri: Uri, onProgress: (Int) -> Unit): Result {
+    fun import(uri: Uri, password: CharArray? = null, onProgress: (Int) -> Unit): Result {
         val existing = existingIds()
         val staging = File(context.filesDir, "import-staging").apply { deleteRecursively(); mkdirs() }
         val lutStage = File(staging, "luts").apply { mkdirs() }
@@ -135,7 +147,7 @@ class LibraryArchive(private val context: Context) {
             var count = 0
             val free = context.filesDir.usableSpace
             var written = 0L
-            read(uri) { name, input ->
+            read(uri, password) { name, input ->
                 when {
                     name == MANIFEST -> manifest = runCatching { JSONObject(String(readLimited(input, 64 * 1024))).optString("format") == FORMAT }.getOrDefault(false)
                     name == "library/albums.json" -> albumsJson = String(readLimited(input, JSON_MAX))
@@ -144,7 +156,7 @@ class LibraryArchive(private val context: Context) {
                     name.startsWith("luts/") -> {
                         val id = name.removePrefix("luts/").removeSuffix(".lut")
                         if (name.endsWith(".lut") && Luts.isValidId(id)) {
-                            written += copyLimited(input, File(lutStage, "$id.lut"), free - written - SPACE_RESERVE)
+                            written += copyLimited(input, ArchivePaths.childOf(lutStage, "$id.lut"), free - written - SPACE_RESERVE)
                         } else skipCounting(input)
                     }
                     name.startsWith("library/") -> {
@@ -152,7 +164,7 @@ class LibraryArchive(private val context: Context) {
                         val m = LIBRARY_FILE.matchEntire(file)
                         // Only files of photos that aren't in the library yet; names are checked, never trusted as paths.
                         if (m != null && m.groupValues[1] !in existing) {
-                            written += copyLimited(input, File(libStage, file), free - written - SPACE_RESERVE)
+                            written += copyLimited(input, ArchivePaths.childOf(libStage, file), free - written - SPACE_RESERVE)
                             onProgress(++count)
                         } else skipCounting(input)
                     }
@@ -169,7 +181,7 @@ class LibraryArchive(private val context: Context) {
             for (f in staged) {
                 val id = LIBRARY_FILE.matchEntire(f.name)?.groupValues?.get(1) ?: continue
                 if (id !in ids) continue
-                val target = File(libDir, f.name)
+                val target = ArchivePaths.childOf(libDir, f.name)
                 if (target.exists()) continue // never replace what's here
                 if (!f.renameTo(target)) { f.copyTo(target); f.delete() }
                 if (f.name.endsWith(".img") || f.name.endsWith(".vid")) photos++
@@ -214,7 +226,7 @@ class LibraryArchive(private val context: Context) {
                     val o = a.optJSONObject(i) ?: continue
                     val id = o.optString("id")
                     if (!Luts.isValidId(id)) continue
-                    val f = File(lutStage, "$id.lut")
+                    val f = ArchivePaths.childOf(lutStage, "$id.lut")
                     if (f.exists() && Luts.restore(LutInfo(id, o.optString("name").ifBlank { "LUT" }, o.optInt("size")), f)) luts++
                 }
             }
@@ -227,15 +239,30 @@ class LibraryArchive(private val context: Context) {
     private fun existingIds(): Set<String> = libDir.listFiles().orEmpty()
         .filter { it.name.endsWith(".img") || it.name.endsWith(".vid") }.map { it.nameWithoutExtension }.toSet()
 
-    /** Calls [onEntry] for every file in the ZIP; the stream must be read or skipped by it. */
-    private fun read(uri: Uri, onEntry: (String, InputStream) -> Unit) {
-        val input = context.contentResolver.openInputStream(uri) ?: error("Can't read the file")
-        ZipInputStream(input.buffered(1 shl 16)).use { zip ->
+    /**
+     * Calls [onEntry] for every file in the ZIP; the stream must be read or skipped by it. A password-protected
+     * file is opened with [password] and checked to its very end, so one that was changed or cut off anywhere
+     * fails as a whole.
+     */
+    private fun read(uri: Uri, password: CharArray?, onEntry: (String, InputStream) -> Unit) {
+        val raw = (context.contentResolver.openInputStream(uri) ?: error("Can't read the file")).buffered(1 shl 16)
+        raw.use {
+            raw.mark(64)
+            val head = ByteArray(16)
+            var got = 0
+            while (got < head.size) { val n = raw.read(head, got, head.size - got); if (n < 0) break; got += n }
+            raw.reset()
+            val protected = ProtectedFile.isProtected(head.copyOf(got))
+            if (protected && password == null) throw NeedsPassword()
+            val input: InputStream = if (protected) OpeningInputStream(raw, password!!) else raw
+            val zip = ZipInputStream(if (protected) input.buffered(1 shl 16) else input)
             while (true) {
                 val e = zip.nextEntry ?: break
                 if (!e.isDirectory) onEntry(e.name, zip)
                 zip.closeEntry()
             }
+            // The ZIP reader stops at the ZIP's index; read on so the last protected chunk is checked too.
+            if (protected) skipCounting(input)
         }
     }
 

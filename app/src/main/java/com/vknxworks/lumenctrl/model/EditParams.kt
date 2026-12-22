@@ -1,24 +1,29 @@
 package com.vknxworks.lumenctrl.model
 
 import com.vknxworks.lumenctrl.R
-import com.vknxworks.lumenctrl.tr
 import org.json.JSONArray
 import org.json.JSONObject
 import kotlin.math.roundToInt
 
 /** Edit panel groups, in the order the editor shows them. */
-enum class Group(val label: String) {
-    LIGHT(tr(R.string.light)), CURVE(tr(R.string.curve)), COLOR(tr(R.string.color)), MIXER(tr(R.string.mixer)), GRADING(tr(R.string.grading)),
-    EFFECTS(tr(R.string.effects)), DETAIL(tr(R.string.detail)), OPTICS(tr(R.string.optics)), BLUR(tr(R.string.blur)), GEOMETRY(tr(R.string.geometry)),
+enum class Group(private val labelText: Any) {
+    LIGHT(R.string.light), CURVE(R.string.curve), COLOR(R.string.color), MIXER(R.string.mixer), GRADING(R.string.grading),
+    EFFECTS(R.string.effects), DETAIL(R.string.detail), OPTICS(R.string.optics), BLUR(R.string.blur), GEOMETRY(R.string.geometry);
+
+    /** In the language the app is shown in right now (not the one it started in). */
+    val label: String get() = com.vknxworks.lumenctrl.labelOf(labelText)
 }
 
 enum class Fmt { SIGNED, PERCENT, EV, DEGREES, HUE, SCALE, STOPS }
 
 /** The eight color-mixer bands and their hue centers (degrees). */
-enum class MixBand(val label: String, val hue: Float, val swatch: Long) {
-    RED(tr(R.string.red), 0f, 0xFFE5484D), ORANGE(tr(R.string.orange), 30f, 0xFFF08A3C), YELLOW(tr(R.string.yellow), 60f, 0xFFF2D34B),
-    GREEN(tr(R.string.green), 120f, 0xFF4CC46A), AQUA(tr(R.string.aqua), 180f, 0xFF3FC8D4), BLUE(tr(R.string.blue), 225f, 0xFF4F7CF0),
-    PURPLE(tr(R.string.purple), 270f, 0xFF9B6BF2), MAGENTA(tr(R.string.magenta), 315f, 0xFFE15AC4),
+enum class MixBand(private val labelText: Any, val hue: Float, val swatch: Long) {
+    RED(R.string.red, 0f, 0xFFE5484D), ORANGE(R.string.orange, 30f, 0xFFF08A3C), YELLOW(R.string.yellow, 60f, 0xFFF2D34B),
+    GREEN(R.string.green, 120f, 0xFF4CC46A), AQUA(R.string.aqua, 180f, 0xFF3FC8D4), BLUE(R.string.blue, 225f, 0xFF4F7CF0),
+    PURPLE(R.string.purple, 270f, 0xFF9B6BF2), MAGENTA(R.string.magenta, 315f, 0xFFE15AC4);
+
+    /** In the language the app is shown in right now (not the one it started in). */
+    val label: String get() = com.vknxworks.lumenctrl.labelOf(labelText)
 }
 
 /**
@@ -29,9 +34,9 @@ enum class MixBand(val label: String, val hue: Float, val swatch: Long) {
  */
 enum class Param(
     val key: String,
-    val label: String,
+    private val labelText: Any,
     val group: Group,
-    val section: String,
+    private val sectionText: Any,
     val min: Float,
     val max: Float,
     val default: Float = 0f,
@@ -39,126 +44,130 @@ enum class Param(
     val ui: Boolean = true,
 ) {
     // Light
-    EXPOSURE("exposure", tr(R.string.exposure), Group.LIGHT, tr(R.string.tone), -5f, 5f, fmt = Fmt.EV),
-    CONTRAST("contrast", tr(R.string.contrast), Group.LIGHT, tr(R.string.tone), -1f, 1f),
-    HIGHLIGHTS("highlights", tr(R.string.highlights), Group.LIGHT, tr(R.string.tone), -1f, 1f),
-    SHADOWS("shadows", tr(R.string.shadows), Group.LIGHT, tr(R.string.tone), -1f, 1f),
-    WHITES("whites", tr(R.string.whites), Group.LIGHT, tr(R.string.tone), -1f, 1f),
-    BLACKS("blacks", tr(R.string.blacks), Group.LIGHT, tr(R.string.tone), -1f, 1f),
+    EXPOSURE("exposure", R.string.exposure, Group.LIGHT, R.string.tone, -5f, 5f, fmt = Fmt.EV),
+    CONTRAST("contrast", R.string.contrast, Group.LIGHT, R.string.tone, -1f, 1f),
+    HIGHLIGHTS("highlights", R.string.highlights, Group.LIGHT, R.string.tone, -1f, 1f),
+    SHADOWS("shadows", R.string.shadows, Group.LIGHT, R.string.tone, -1f, 1f),
+    WHITES("whites", R.string.whites, Group.LIGHT, R.string.tone, -1f, 1f),
+    BLACKS("blacks", R.string.blacks, Group.LIGHT, R.string.tone, -1f, 1f),
 
     // HDR (Lightroom: HDR_LIMIT + SDR rendition). Highlights beyond SDR white go into a gain map.
-    HDR_ON("hdr", tr(R.string.hdr), Group.LIGHT, tr(R.string.hdr), 0f, 1f, ui = false),
-    HDR_LIMIT("hdrLimit", tr(R.string.hdr_limit), Group.LIGHT, tr(R.string.hdr), 0.5f, 3f, 2f, Fmt.STOPS),
-    HDR_BOOST("hdrBoost", tr(R.string.highlight_boost), Group.LIGHT, tr(R.string.hdr), 0f, 1f, 0.6f, Fmt.PERCENT),
-    SDR_HIGHLIGHTS("sdrHighlights", tr(R.string.sdr_highlights), Group.LIGHT, tr(R.string.hdr), -1f, 1f),
+    HDR_ON("hdr", R.string.hdr, Group.LIGHT, R.string.hdr, 0f, 1f, ui = false),
+    HDR_LIMIT("hdrLimit", R.string.hdr_limit, Group.LIGHT, R.string.hdr, 0.5f, 3f, 2f, Fmt.STOPS),
+    HDR_BOOST("hdrBoost", R.string.highlight_boost, Group.LIGHT, R.string.hdr, 0f, 1f, 0.6f, Fmt.PERCENT),
+    SDR_HIGHLIGHTS("sdrHighlights", R.string.sdr_highlights, Group.LIGHT, R.string.hdr, -1f, 1f),
 
     // Parametric curve (baked into the curve LUT on the CPU)
-    CURVE_HIGHLIGHTS("curveHighlights", tr(R.string.highlights), Group.CURVE, tr(R.string.parametric), -1f, 1f),
-    CURVE_LIGHTS("curveLights", tr(R.string.lights), Group.CURVE, tr(R.string.parametric), -1f, 1f),
-    CURVE_DARKS("curveDarks", tr(R.string.darks), Group.CURVE, tr(R.string.parametric), -1f, 1f),
-    CURVE_SHADOWS("curveShadows", tr(R.string.shadows), Group.CURVE, tr(R.string.parametric), -1f, 1f),
+    CURVE_HIGHLIGHTS("curveHighlights", R.string.highlights, Group.CURVE, R.string.parametric, -1f, 1f),
+    CURVE_LIGHTS("curveLights", R.string.lights, Group.CURVE, R.string.parametric, -1f, 1f),
+    CURVE_DARKS("curveDarks", R.string.darks, Group.CURVE, R.string.parametric, -1f, 1f),
+    CURVE_SHADOWS("curveShadows", R.string.shadows, Group.CURVE, R.string.parametric, -1f, 1f),
 
     // Color
-    TEMPERATURE("temperature", tr(R.string.temperature), Group.COLOR, tr(R.string.white_balance), -1f, 1f),
-    TINT("tint", tr(R.string.tint), Group.COLOR, tr(R.string.white_balance), -1f, 1f),
-    VIBRANCE("vibrance", tr(R.string.vibrance), Group.COLOR, tr(R.string.presence), -1f, 1f),
-    SATURATION("saturation", tr(R.string.saturation), Group.COLOR, tr(R.string.presence), -1f, 1f),
+    TEMPERATURE("temperature", R.string.temperature, Group.COLOR, R.string.white_balance, -1f, 1f),
+    TINT("tint", R.string.tint, Group.COLOR, R.string.white_balance, -1f, 1f),
+    VIBRANCE("vibrance", R.string.vibrance, Group.COLOR, R.string.presence, -1f, 1f),
+    SATURATION("saturation", R.string.saturation, Group.COLOR, R.string.presence, -1f, 1f),
 
     // Color mixer: hue x8, saturation x8, luminance x8 (contiguous, the shader indexes them)
-    HUE_RED("hueRed", tr(R.string.hue), Group.MIXER, tr(R.string.red), -1f, 1f),
-    HUE_ORANGE("hueOrange", tr(R.string.hue), Group.MIXER, tr(R.string.orange), -1f, 1f),
-    HUE_YELLOW("hueYellow", tr(R.string.hue), Group.MIXER, tr(R.string.yellow), -1f, 1f),
-    HUE_GREEN("hueGreen", tr(R.string.hue), Group.MIXER, tr(R.string.green), -1f, 1f),
-    HUE_AQUA("hueAqua", tr(R.string.hue), Group.MIXER, tr(R.string.aqua), -1f, 1f),
-    HUE_BLUE("hueBlue", tr(R.string.hue), Group.MIXER, tr(R.string.blue), -1f, 1f),
-    HUE_PURPLE("huePurple", tr(R.string.hue), Group.MIXER, tr(R.string.purple), -1f, 1f),
-    HUE_MAGENTA("hueMagenta", tr(R.string.hue), Group.MIXER, tr(R.string.magenta), -1f, 1f),
-    SAT_RED("satRed", tr(R.string.saturation), Group.MIXER, tr(R.string.red), -1f, 1f),
-    SAT_ORANGE("satOrange", tr(R.string.saturation), Group.MIXER, tr(R.string.orange), -1f, 1f),
-    SAT_YELLOW("satYellow", tr(R.string.saturation), Group.MIXER, tr(R.string.yellow), -1f, 1f),
-    SAT_GREEN("satGreen", tr(R.string.saturation), Group.MIXER, tr(R.string.green), -1f, 1f),
-    SAT_AQUA("satAqua", tr(R.string.saturation), Group.MIXER, tr(R.string.aqua), -1f, 1f),
-    SAT_BLUE("satBlue", tr(R.string.saturation), Group.MIXER, tr(R.string.blue), -1f, 1f),
-    SAT_PURPLE("satPurple", tr(R.string.saturation), Group.MIXER, tr(R.string.purple), -1f, 1f),
-    SAT_MAGENTA("satMagenta", tr(R.string.saturation), Group.MIXER, tr(R.string.magenta), -1f, 1f),
-    LUM_RED("lumRed", tr(R.string.luminance), Group.MIXER, tr(R.string.red), -1f, 1f),
-    LUM_ORANGE("lumOrange", tr(R.string.luminance), Group.MIXER, tr(R.string.orange), -1f, 1f),
-    LUM_YELLOW("lumYellow", tr(R.string.luminance), Group.MIXER, tr(R.string.yellow), -1f, 1f),
-    LUM_GREEN("lumGreen", tr(R.string.luminance), Group.MIXER, tr(R.string.green), -1f, 1f),
-    LUM_AQUA("lumAqua", tr(R.string.luminance), Group.MIXER, tr(R.string.aqua), -1f, 1f),
-    LUM_BLUE("lumBlue", tr(R.string.luminance), Group.MIXER, tr(R.string.blue), -1f, 1f),
-    LUM_PURPLE("lumPurple", tr(R.string.luminance), Group.MIXER, tr(R.string.purple), -1f, 1f),
-    LUM_MAGENTA("lumMagenta", tr(R.string.luminance), Group.MIXER, tr(R.string.magenta), -1f, 1f),
+    HUE_RED("hueRed", R.string.hue, Group.MIXER, R.string.red, -1f, 1f),
+    HUE_ORANGE("hueOrange", R.string.hue, Group.MIXER, R.string.orange, -1f, 1f),
+    HUE_YELLOW("hueYellow", R.string.hue, Group.MIXER, R.string.yellow, -1f, 1f),
+    HUE_GREEN("hueGreen", R.string.hue, Group.MIXER, R.string.green, -1f, 1f),
+    HUE_AQUA("hueAqua", R.string.hue, Group.MIXER, R.string.aqua, -1f, 1f),
+    HUE_BLUE("hueBlue", R.string.hue, Group.MIXER, R.string.blue, -1f, 1f),
+    HUE_PURPLE("huePurple", R.string.hue, Group.MIXER, R.string.purple, -1f, 1f),
+    HUE_MAGENTA("hueMagenta", R.string.hue, Group.MIXER, R.string.magenta, -1f, 1f),
+    SAT_RED("satRed", R.string.saturation, Group.MIXER, R.string.red, -1f, 1f),
+    SAT_ORANGE("satOrange", R.string.saturation, Group.MIXER, R.string.orange, -1f, 1f),
+    SAT_YELLOW("satYellow", R.string.saturation, Group.MIXER, R.string.yellow, -1f, 1f),
+    SAT_GREEN("satGreen", R.string.saturation, Group.MIXER, R.string.green, -1f, 1f),
+    SAT_AQUA("satAqua", R.string.saturation, Group.MIXER, R.string.aqua, -1f, 1f),
+    SAT_BLUE("satBlue", R.string.saturation, Group.MIXER, R.string.blue, -1f, 1f),
+    SAT_PURPLE("satPurple", R.string.saturation, Group.MIXER, R.string.purple, -1f, 1f),
+    SAT_MAGENTA("satMagenta", R.string.saturation, Group.MIXER, R.string.magenta, -1f, 1f),
+    LUM_RED("lumRed", R.string.luminance, Group.MIXER, R.string.red, -1f, 1f),
+    LUM_ORANGE("lumOrange", R.string.luminance, Group.MIXER, R.string.orange, -1f, 1f),
+    LUM_YELLOW("lumYellow", R.string.luminance, Group.MIXER, R.string.yellow, -1f, 1f),
+    LUM_GREEN("lumGreen", R.string.luminance, Group.MIXER, R.string.green, -1f, 1f),
+    LUM_AQUA("lumAqua", R.string.luminance, Group.MIXER, R.string.aqua, -1f, 1f),
+    LUM_BLUE("lumBlue", R.string.luminance, Group.MIXER, R.string.blue, -1f, 1f),
+    LUM_PURPLE("lumPurple", R.string.luminance, Group.MIXER, R.string.purple, -1f, 1f),
+    LUM_MAGENTA("lumMagenta", R.string.luminance, Group.MIXER, R.string.magenta, -1f, 1f),
 
     // Color grading (3-way + global)
-    SHADOW_HUE("shadowHue", tr(R.string.hue), Group.GRADING, tr(R.string.shadows), 0f, 360f, 220f, Fmt.HUE),
-    SHADOW_SAT("shadowSat", tr(R.string.saturation), Group.GRADING, tr(R.string.shadows), 0f, 1f, fmt = Fmt.PERCENT),
-    SHADOW_LUM("shadowLum", tr(R.string.luminance), Group.GRADING, tr(R.string.shadows), -1f, 1f),
-    MID_HUE("midHue", tr(R.string.hue), Group.GRADING, tr(R.string.midtones), 0f, 360f, 30f, Fmt.HUE),
-    MID_SAT("midSat", tr(R.string.saturation), Group.GRADING, tr(R.string.midtones), 0f, 1f, fmt = Fmt.PERCENT),
-    MID_LUM("midLum", tr(R.string.luminance), Group.GRADING, tr(R.string.midtones), -1f, 1f),
-    HIGHLIGHT_HUE("highlightHue", tr(R.string.hue), Group.GRADING, tr(R.string.highlights), 0f, 360f, 40f, Fmt.HUE),
-    HIGHLIGHT_SAT("highlightSat", tr(R.string.saturation), Group.GRADING, tr(R.string.highlights), 0f, 1f, fmt = Fmt.PERCENT),
-    HIGHLIGHT_LUM("highlightLum", tr(R.string.luminance), Group.GRADING, tr(R.string.highlights), -1f, 1f),
-    GLOBAL_HUE("globalHue", tr(R.string.hue), Group.GRADING, tr(R.string.global), 0f, 360f, 0f, Fmt.HUE),
-    GLOBAL_SAT("globalSat", tr(R.string.saturation), Group.GRADING, tr(R.string.global), 0f, 1f, fmt = Fmt.PERCENT),
-    GLOBAL_LUM("globalLum", tr(R.string.luminance), Group.GRADING, tr(R.string.global), -1f, 1f),
-    GRADE_BLENDING("gradeBlending", tr(R.string.blending), Group.GRADING, tr(R.string.mix), 0f, 1f, 0.5f, Fmt.PERCENT),
-    GRADE_BALANCE("gradeBalance", tr(R.string.balance), Group.GRADING, tr(R.string.mix), -1f, 1f),
+    SHADOW_HUE("shadowHue", R.string.hue, Group.GRADING, R.string.shadows, 0f, 360f, 220f, Fmt.HUE),
+    SHADOW_SAT("shadowSat", R.string.saturation, Group.GRADING, R.string.shadows, 0f, 1f, fmt = Fmt.PERCENT),
+    SHADOW_LUM("shadowLum", R.string.luminance, Group.GRADING, R.string.shadows, -1f, 1f),
+    MID_HUE("midHue", R.string.hue, Group.GRADING, R.string.midtones, 0f, 360f, 30f, Fmt.HUE),
+    MID_SAT("midSat", R.string.saturation, Group.GRADING, R.string.midtones, 0f, 1f, fmt = Fmt.PERCENT),
+    MID_LUM("midLum", R.string.luminance, Group.GRADING, R.string.midtones, -1f, 1f),
+    HIGHLIGHT_HUE("highlightHue", R.string.hue, Group.GRADING, R.string.highlights, 0f, 360f, 40f, Fmt.HUE),
+    HIGHLIGHT_SAT("highlightSat", R.string.saturation, Group.GRADING, R.string.highlights, 0f, 1f, fmt = Fmt.PERCENT),
+    HIGHLIGHT_LUM("highlightLum", R.string.luminance, Group.GRADING, R.string.highlights, -1f, 1f),
+    GLOBAL_HUE("globalHue", R.string.hue, Group.GRADING, R.string.global, 0f, 360f, 0f, Fmt.HUE),
+    GLOBAL_SAT("globalSat", R.string.saturation, Group.GRADING, R.string.global, 0f, 1f, fmt = Fmt.PERCENT),
+    GLOBAL_LUM("globalLum", R.string.luminance, Group.GRADING, R.string.global, -1f, 1f),
+    GRADE_BLENDING("gradeBlending", R.string.blending, Group.GRADING, R.string.mix, 0f, 1f, 0.5f, Fmt.PERCENT),
+    GRADE_BALANCE("gradeBalance", R.string.balance, Group.GRADING, R.string.mix, -1f, 1f),
 
     // Effects
-    TEXTURE("texture", tr(R.string.texture), Group.EFFECTS, tr(R.string.presence), -1f, 1f),
-    CLARITY("clarity", tr(R.string.clarity), Group.EFFECTS, tr(R.string.presence), -1f, 1f),
-    DEHAZE("dehaze", tr(R.string.dehaze), Group.EFFECTS, tr(R.string.presence), -1f, 1f),
-    FADE("fade", tr(R.string.fade), Group.EFFECTS, tr(R.string.presence), 0f, 1f, fmt = Fmt.PERCENT),
-    VIGNETTE("vignette", tr(R.string.amount), Group.EFFECTS, tr(R.string.vignette), -1f, 1f),
-    VIG_MIDPOINT("vigMidpoint", tr(R.string.midpoint), Group.EFFECTS, tr(R.string.vignette), 0f, 1f, 0.5f, Fmt.PERCENT),
-    VIG_ROUNDNESS("vigRoundness", tr(R.string.roundness), Group.EFFECTS, tr(R.string.vignette), -1f, 1f),
-    VIG_FEATHER("vigFeather", tr(R.string.feather), Group.EFFECTS, tr(R.string.vignette), 0f, 1f, 0.5f, Fmt.PERCENT),
-    VIG_HIGHLIGHTS("vigHighlights", tr(R.string.highlights), Group.EFFECTS, tr(R.string.vignette), 0f, 1f, fmt = Fmt.PERCENT),
-    GRAIN("grain", tr(R.string.amount), Group.EFFECTS, tr(R.string.grain), 0f, 1f, fmt = Fmt.PERCENT),
-    GRAIN_SIZE("grainSize", tr(R.string.size), Group.EFFECTS, tr(R.string.grain), 0f, 1f, 0.25f, Fmt.PERCENT),
-    GRAIN_ROUGHNESS("grainRoughness", tr(R.string.roughness), Group.EFFECTS, tr(R.string.grain), 0f, 1f, 0.5f, Fmt.PERCENT),
-    GLOW("glow", tr(R.string.amount), Group.EFFECTS, tr(R.string.glow), 0f, 1f, fmt = Fmt.PERCENT),
-    GLOW_SIZE("glowSize", tr(R.string.size), Group.EFFECTS, tr(R.string.glow), 0f, 1f, 0.5f, Fmt.PERCENT),
-    GLOW_WARMTH("glowWarmth", tr(R.string.warmth), Group.EFFECTS, tr(R.string.glow), -1f, 1f),
+    TEXTURE("texture", R.string.texture, Group.EFFECTS, R.string.presence, -1f, 1f),
+    CLARITY("clarity", R.string.clarity, Group.EFFECTS, R.string.presence, -1f, 1f),
+    DEHAZE("dehaze", R.string.dehaze, Group.EFFECTS, R.string.presence, -1f, 1f),
+    FADE("fade", R.string.fade, Group.EFFECTS, R.string.presence, 0f, 1f, fmt = Fmt.PERCENT),
+    VIGNETTE("vignette", R.string.amount, Group.EFFECTS, R.string.vignette, -1f, 1f),
+    VIG_MIDPOINT("vigMidpoint", R.string.midpoint, Group.EFFECTS, R.string.vignette, 0f, 1f, 0.5f, Fmt.PERCENT),
+    VIG_ROUNDNESS("vigRoundness", R.string.roundness, Group.EFFECTS, R.string.vignette, -1f, 1f),
+    VIG_FEATHER("vigFeather", R.string.feather, Group.EFFECTS, R.string.vignette, 0f, 1f, 0.5f, Fmt.PERCENT),
+    VIG_HIGHLIGHTS("vigHighlights", R.string.highlights, Group.EFFECTS, R.string.vignette, 0f, 1f, fmt = Fmt.PERCENT),
+    GRAIN("grain", R.string.amount, Group.EFFECTS, R.string.grain, 0f, 1f, fmt = Fmt.PERCENT),
+    GRAIN_SIZE("grainSize", R.string.size, Group.EFFECTS, R.string.grain, 0f, 1f, 0.25f, Fmt.PERCENT),
+    GRAIN_ROUGHNESS("grainRoughness", R.string.roughness, Group.EFFECTS, R.string.grain, 0f, 1f, 0.5f, Fmt.PERCENT),
+    GLOW("glow", R.string.amount, Group.EFFECTS, R.string.glow, 0f, 1f, fmt = Fmt.PERCENT),
+    GLOW_SIZE("glowSize", R.string.size, Group.EFFECTS, R.string.glow, 0f, 1f, 0.5f, Fmt.PERCENT),
+    GLOW_WARMTH("glowWarmth", R.string.warmth, Group.EFFECTS, R.string.glow, -1f, 1f),
 
     // Detail. AI Denoise blends toward a denoised base computed once per photo.
-    AI_DENOISE("aiDenoise", tr(R.string.amount), Group.DETAIL, tr(R.string.ai_denoise), 0f, 1f, fmt = Fmt.PERCENT),
-    SHARPEN("sharpen", tr(R.string.amount), Group.DETAIL, tr(R.string.sharpening), 0f, 1f, fmt = Fmt.PERCENT),
-    SHARPEN_RADIUS("sharpenRadius", tr(R.string.radius), Group.DETAIL, tr(R.string.sharpening), 0f, 1f, 0.3f, Fmt.PERCENT),
-    SHARPEN_DETAIL("sharpenDetail", tr(R.string.detail), Group.DETAIL, tr(R.string.sharpening), 0f, 1f, 0.25f, Fmt.PERCENT),
-    SHARPEN_MASKING("sharpenMasking", tr(R.string.masking), Group.DETAIL, tr(R.string.sharpening), 0f, 1f, fmt = Fmt.PERCENT),
-    NOISE_LUM("noiseLum", tr(R.string.luminance), Group.DETAIL, tr(R.string.noise_reduction), 0f, 1f, fmt = Fmt.PERCENT),
-    NOISE_DETAIL("noiseDetail", tr(R.string.detail), Group.DETAIL, tr(R.string.noise_reduction), 0f, 1f, 0.5f, Fmt.PERCENT),
-    NOISE_COLOR("noiseColor", tr(R.string.color), Group.DETAIL, tr(R.string.noise_reduction), 0f, 1f, fmt = Fmt.PERCENT),
+    AI_DENOISE("aiDenoise", R.string.amount, Group.DETAIL, R.string.ai_denoise, 0f, 1f, fmt = Fmt.PERCENT),
+    SHARPEN("sharpen", R.string.amount, Group.DETAIL, R.string.sharpening, 0f, 1f, fmt = Fmt.PERCENT),
+    SHARPEN_RADIUS("sharpenRadius", R.string.radius, Group.DETAIL, R.string.sharpening, 0f, 1f, 0.3f, Fmt.PERCENT),
+    SHARPEN_DETAIL("sharpenDetail", R.string.detail, Group.DETAIL, R.string.sharpening, 0f, 1f, 0.25f, Fmt.PERCENT),
+    SHARPEN_MASKING("sharpenMasking", R.string.masking, Group.DETAIL, R.string.sharpening, 0f, 1f, fmt = Fmt.PERCENT),
+    NOISE_LUM("noiseLum", R.string.luminance, Group.DETAIL, R.string.noise_reduction, 0f, 1f, fmt = Fmt.PERCENT),
+    NOISE_DETAIL("noiseDetail", R.string.detail, Group.DETAIL, R.string.noise_reduction, 0f, 1f, 0.5f, Fmt.PERCENT),
+    NOISE_COLOR("noiseColor", R.string.color, Group.DETAIL, R.string.noise_reduction, 0f, 1f, fmt = Fmt.PERCENT),
 
     // Optics
-    DISTORTION("distortion", tr(R.string.distortion), Group.OPTICS, tr(R.string.lens_corrections), -1f, 1f),
-    LENS_VIGNETTE("lensVignette", tr(R.string.vignetting), Group.OPTICS, tr(R.string.lens_corrections), -1f, 1f),
-    CHROMATIC("chromatic", tr(R.string.chromatic_aberration), Group.OPTICS, tr(R.string.fringing), -1f, 1f),
-    DEFRINGE_PURPLE("defringePurple", tr(R.string.purple_defringe), Group.OPTICS, tr(R.string.fringing), 0f, 1f, fmt = Fmt.PERCENT),
-    DEFRINGE_GREEN("defringeGreen", tr(R.string.green_defringe), Group.OPTICS, tr(R.string.fringing), 0f, 1f, fmt = Fmt.PERCENT),
+    DISTORTION("distortion", R.string.distortion, Group.OPTICS, R.string.lens_corrections, -1f, 1f),
+    LENS_VIGNETTE("lensVignette", R.string.vignetting, Group.OPTICS, R.string.lens_corrections, -1f, 1f),
+    CHROMATIC("chromatic", R.string.chromatic_aberration, Group.OPTICS, R.string.fringing, -1f, 1f),
+    DEFRINGE_PURPLE("defringePurple", R.string.purple_defringe, Group.OPTICS, R.string.fringing, 0f, 1f, fmt = Fmt.PERCENT),
+    DEFRINGE_GREEN("defringeGreen", R.string.green_defringe, Group.OPTICS, R.string.fringing, 0f, 1f, fmt = Fmt.PERCENT),
 
     // Lens blur
-    BLUR_AMOUNT("blurAmount", tr(R.string.blur_amount), Group.BLUR, tr(R.string.lens_blur), 0f, 1f, fmt = Fmt.PERCENT),
-    BLUR_FOCUS_SIZE("blurFocusSize", tr(R.string.focus_range), Group.BLUR, tr(R.string.lens_blur), 0f, 1f, 0.25f, Fmt.PERCENT),
-    BLUR_FEATHER("blurFeather", tr(R.string.falloff), Group.BLUR, tr(R.string.lens_blur), 0f, 1f, 0.5f, Fmt.PERCENT),
-    BLUR_MODE("blurMode", tr(R.string.mode), Group.BLUR, tr(R.string.lens_blur), 0f, 1f, ui = false),
-    BLUR_FOCUS_X("blurFocusX", tr(R.string.focus_x), Group.BLUR, tr(R.string.lens_blur), 0f, 1f, 0.5f, ui = false),
-    BLUR_FOCUS_Y("blurFocusY", tr(R.string.focus_y), Group.BLUR, tr(R.string.lens_blur), 0f, 1f, 0.5f, ui = false),
+    BLUR_AMOUNT("blurAmount", R.string.blur_amount, Group.BLUR, R.string.lens_blur, 0f, 1f, fmt = Fmt.PERCENT),
+    BLUR_FOCUS_SIZE("blurFocusSize", R.string.focus_range, Group.BLUR, R.string.lens_blur, 0f, 1f, 0.25f, Fmt.PERCENT),
+    BLUR_FEATHER("blurFeather", R.string.falloff, Group.BLUR, R.string.lens_blur, 0f, 1f, 0.5f, Fmt.PERCENT),
+    BLUR_MODE("blurMode", R.string.mode, Group.BLUR, R.string.lens_blur, 0f, 1f, ui = false),
+    BLUR_FOCUS_X("blurFocusX", R.string.focus_x, Group.BLUR, R.string.lens_blur, 0f, 1f, 0.5f, ui = false),
+    BLUR_FOCUS_Y("blurFocusY", R.string.focus_y, Group.BLUR, R.string.lens_blur, 0f, 1f, 0.5f, ui = false),
 
     // Geometry
-    STRAIGHTEN("straighten", tr(R.string.straighten), Group.GEOMETRY, tr(R.string.rotate), -45f, 45f, fmt = Fmt.DEGREES),
-    VERTICAL("vertical", tr(R.string.vertical), Group.GEOMETRY, tr(R.string.transform), -1f, 1f),
-    HORIZONTAL("horizontal", tr(R.string.horizontal), Group.GEOMETRY, tr(R.string.transform), -1f, 1f),
-    ASPECT("aspect", tr(R.string.aspect), Group.GEOMETRY, tr(R.string.transform), -1f, 1f),
-    SCALE("scale", tr(R.string.scale), Group.GEOMETRY, tr(R.string.transform), 0.5f, 1.5f, 1f, Fmt.SCALE),
-    OFFSET_X("offsetX", tr(R.string.x_offset), Group.GEOMETRY, tr(R.string.transform), -1f, 1f),
-    OFFSET_Y("offsetY", tr(R.string.y_offset), Group.GEOMETRY, tr(R.string.transform), -1f, 1f),
+    STRAIGHTEN("straighten", R.string.straighten, Group.GEOMETRY, R.string.rotate, -45f, 45f, fmt = Fmt.DEGREES),
+    VERTICAL("vertical", R.string.vertical, Group.GEOMETRY, R.string.transform, -1f, 1f),
+    HORIZONTAL("horizontal", R.string.horizontal, Group.GEOMETRY, R.string.transform, -1f, 1f),
+    ASPECT("aspect", R.string.aspect, Group.GEOMETRY, R.string.transform, -1f, 1f),
+    SCALE("scale", R.string.scale, Group.GEOMETRY, R.string.transform, 0.5f, 1.5f, 1f, Fmt.SCALE),
+    OFFSET_X("offsetX", R.string.x_offset, Group.GEOMETRY, R.string.transform, -1f, 1f),
+    OFFSET_Y("offsetY", R.string.y_offset, Group.GEOMETRY, R.string.transform, -1f, 1f),
 
     // LUT strength (the LUT itself is EditParams.lut); its slider sits with the LUT picker in Color.
-    LUT_AMOUNT("lutAmount", tr(R.string.amount), Group.COLOR, tr(R.string.lut), 0f, 1f, 1f, Fmt.PERCENT, ui = false);
+    LUT_AMOUNT("lutAmount", R.string.amount, Group.COLOR, R.string.lut, 0f, 1f, 1f, Fmt.PERCENT, ui = false);
+
+    /** Read when shown, so both follow a change of the app's language. */
+    val label: String get() = com.vknxworks.lumenctrl.labelOf(labelText)
+    val section: String get() = com.vknxworks.lumenctrl.labelOf(sectionText)
 
     fun format(v: Float): String = when (fmt) {
         Fmt.EV -> "%+.2f EV".format(v)

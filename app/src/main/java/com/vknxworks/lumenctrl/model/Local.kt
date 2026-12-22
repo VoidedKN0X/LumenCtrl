@@ -23,10 +23,13 @@ data class CropRect(val l: Float = 0f, val t: Float = 0f, val r: Float = 1f, val
 }
 
 /** Aspect locks for the crop tool. ratio = width / height in pixels; null = free, 0 = original. */
-enum class AspectLock(val key: String, val label: String, val ratio: Float?) {
-    FREE("free", tr(R.string.free), null), ORIGINAL("original", tr(R.string.original), 0f),
+enum class AspectLock(val key: String, private val labelText: Any, val ratio: Float?) {
+    FREE("free", R.string.free, null), ORIGINAL("original", R.string.original, 0f),
     SQUARE("1:1", "1:1", 1f), PORTRAIT("4:5", "4:5", 0.8f), CLASSIC("3:2", "3:2", 1.5f),
     WIDE("16:9", "16:9", 16f / 9f), STORY("9:16", "9:16", 9f / 16f);
+
+    /** In the language the app is shown in right now (not the one it started in). */
+    val label: String get() = com.vknxworks.lumenctrl.labelOf(labelText)
 
     companion object {
         fun of(key: String) = entries.firstOrNull { it.key == key } ?: FREE
@@ -71,21 +74,27 @@ data class Curves(
     }
 }
 
-enum class MaskType(val label: String) { LINEAR(tr(R.string.linear)), RADIAL(tr(R.string.radial)), LUMA(tr(R.string.luminance)), COLOR(tr(R.string.color)), AI(tr(R.string.ai)) }
+enum class MaskType(private val labelText: Any) { LINEAR(R.string.linear), RADIAL(R.string.radial), LUMA(R.string.luminance), COLOR(R.string.color), AI(R.string.ai); val label: String get() = com.vknxworks.lumenctrl.labelOf(labelText) }
 
 /** What an offline AI mask selects (Lightroom's Select Subject / Sky / People). */
-enum class AiKind(val label: String) {
-    SUBJECT(tr(R.string.subject)), SKY(tr(R.string.sky)), BACKGROUND(tr(R.string.background)),
-    PEOPLE(tr(R.string.people)), FACE(tr(R.string.face_skin)), BODY(tr(R.string.body_skin)), HAIR(tr(R.string.hair)), CLOTHES(tr(R.string.clothes)),
+enum class AiKind(private val labelText: Any) {
+    SUBJECT(R.string.subject), SKY(R.string.sky), BACKGROUND(R.string.background),
+    PEOPLE(R.string.people), FACE(R.string.face_skin), BODY(R.string.body_skin), HAIR(R.string.hair), CLOTHES(R.string.clothes);
+
+    /** In the language the app is shown in right now (not the one it started in). */
+    val label: String get() = com.vknxworks.lumenctrl.labelOf(labelText)
 }
 
 /** Adjustments a local mask can apply (Lightroom's local adjustment set, trimmed). */
-enum class MaskAdj(val key: String, val label: String, val min: Float, val max: Float) {
-    EXPOSURE("exposure", tr(R.string.exposure), -3f, 3f), CONTRAST("contrast", tr(R.string.contrast), -1f, 1f),
-    HIGHLIGHTS("highlights", tr(R.string.highlights), -1f, 1f), SHADOWS("shadows", tr(R.string.shadows), -1f, 1f),
-    TEMPERATURE("temperature", tr(R.string.temperature), -1f, 1f), TINT("tint", tr(R.string.tint), -1f, 1f),
-    SATURATION("saturation", tr(R.string.saturation), -1f, 1f), CLARITY("clarity", tr(R.string.clarity), -1f, 1f),
-    TEXTURE("texture", tr(R.string.texture), -1f, 1f), DEHAZE("dehaze", tr(R.string.dehaze), -1f, 1f);
+enum class MaskAdj(val key: String, private val labelText: Any, val min: Float, val max: Float) {
+    EXPOSURE("exposure", R.string.exposure, -3f, 3f), CONTRAST("contrast", R.string.contrast, -1f, 1f),
+    HIGHLIGHTS("highlights", R.string.highlights, -1f, 1f), SHADOWS("shadows", R.string.shadows, -1f, 1f),
+    TEMPERATURE("temperature", R.string.temperature, -1f, 1f), TINT("tint", R.string.tint, -1f, 1f),
+    SATURATION("saturation", R.string.saturation, -1f, 1f), CLARITY("clarity", R.string.clarity, -1f, 1f),
+    TEXTURE("texture", R.string.texture, -1f, 1f), DEHAZE("dehaze", R.string.dehaze, -1f, 1f);
+
+    /** In the language the app is shown in right now (not the one it started in). */
+    val label: String get() = com.vknxworks.lumenctrl.labelOf(labelText)
 
     fun format(v: Float) = if (this == EXPOSURE) "%+.2f EV".format(v)
     else (v * 100).toInt().let { if (it > 0) "+$it" else "$it" }

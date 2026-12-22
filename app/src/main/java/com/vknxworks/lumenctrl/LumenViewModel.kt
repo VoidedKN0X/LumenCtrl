@@ -52,11 +52,14 @@ import java.util.UUID
 
 enum class Screen { LIBRARY, EDITOR, SLIDESHOW, COLLAGE, SETTINGS, CAMERA, VIDEO }
 
-enum class LibFilter(val label: String) {
-    ALL(tr(R.string.all)), PICKS(tr(R.string.picks)), REJECTED(tr(R.string.rejected)), EDITED(tr(R.string.edited)), UNEDITED(tr(R.string.unedited)), RATED("★ 3+"),
+enum class LibFilter(private val labelText: Any) {
+    ALL(R.string.all), PICKS(R.string.picks), REJECTED(R.string.rejected), EDITED(R.string.edited), UNEDITED(R.string.unedited), RATED("★ 3+");
+
+    /** In the language the app is shown in right now (not the one it started in). */
+    val label: String get() = labelOf(labelText)
 }
 
-enum class SortOrder(val label: String) { NEWEST(tr(R.string.newest)), OLDEST(tr(R.string.oldest)), IMPORTED(tr(R.string.recently_added)) }
+enum class SortOrder(private val labelText: Any) { NEWEST(R.string.newest), OLDEST(R.string.oldest), IMPORTED(R.string.recently_added); val label: String get() = labelOf(labelText) }
 
 class LumenViewModel(app: Application) : AndroidViewModel(app), com.vknxworks.lumenctrl.ui.lock.LockHost {
     private val catalog = Catalog(app)
@@ -478,45 +481,82 @@ class LumenViewModel(app: Application) : AndroidViewModel(app), com.vknxworks.lu
     /** A library file that was read and waits for "Import" to be confirmed. */
     var pendingImport by mutableStateOf<Pair<Uri, com.vknxworks.lumenctrl.data.LibraryArchive.Summary>?>(null); private set
 
-    fun exportLibrary(uri: Uri) {
+    /** A password-protected library file that waits for its password (see [inspectLibrary]). */
+    var passwordFor by mutableStateOf<Uri?>(null); private set
+    /** What to show under the password field: a wrong password, or a damaged file. */
+    var passwordError by mutableStateOf<String?>(null); private set
+    var passwordBusy by mutableStateOf(false); private set
+    /** The password of [pendingImport], kept only until the import ran or was cancelled. */
+    private var importPassword: CharArray? = null
+
+    /** Writes the library to [uri], password-protected when [password] is given (it is wiped afterwards). */
+    fun exportLibrary(uri: Uri, password: CharArray? = null) {
         viewModelScope.launch {
             busy = tr(R.string.exporting_library)
             runCatching {
                 withContext(Dispatchers.IO) {
-                    archive.export(uri) { done, total -> viewModelScope.launch { busy = tr(R.string.exporting_library_x_of_x, done, total) } }
+                    archive.export(uri, password) { done, total -> viewModelScope.launch { busy = tr(R.string.exporting_library_x_of_x, done, total) } }
                 }
             }.onSuccess { message = tr(R.string.library_exported) }
-                .onFailure { message = tr(R.string.library_export_failed_x, it.message) }
+                .onFailure {
+                    // Nothing half-written stays behind.
+                    withContext(Dispatchers.IO) { runCatching { android.provider.DocumentsContract.deleteDocument(getApplication<Application>().contentResolver, uri) } }
+                    message = tr(R.string.library_export_failed_x, it.message)
+                }
+            password?.fill('\u0000')
             busy = null
         }
     }
 
-    /** Reads a library file and asks for confirmation (see [pendingImport]); nothing is changed yet. */
-    fun inspectLibrary(uri: Uri) {
+    /**
+     * Reads a library file and asks for confirmation (see [pendingImport]); nothing is changed yet. A protected
+     * file first asks for its password ([passwordFor]); [password] is the answer.
+     */
+    fun inspectLibrary(uri: Uri, password: CharArray? = null) {
         viewModelScope.launch {
-            busy = tr(R.string.reading_library_file)
-            runCatching { withContext(Dispatchers.IO) { archive.inspect(uri) } }
-                .onSuccess { pendingImport = uri to it }
+            if (password == null) busy = tr(R.string.reading_library_file) else passwordBusy = true
+            passwordError = null
+            runCatching { withContext(Dispatchers.IO) { archive.inspect(uri, password) } }
+                .onSuccess {
+                    importPassword = password
+                    passwordFor = null
+                    pendingImport = uri to it
+                }
                 .onFailure {
-                    message = if (it is com.vknxworks.lumenctrl.data.LibraryArchive.NotALibrary) tr(R.string.not_a_lumenctrl_library_file)
-                    else tr(R.string.couldnt_read_the_file_x, it.message)
+                    when {
+                        it is com.vknxworks.lumenctrl.data.LibraryArchive.NeedsPassword -> passwordFor = uri
+                        it is com.vknxworks.lumenctrl.data.ProtectedFileException && password != null ->
+                            passwordError = tr(if (it.problem == com.vknxworks.lumenctrl.data.ProtectedProblem.WRONG_PASSWORD) R.string.protect_wrong_password else R.string.protect_damaged)
+                        it is com.vknxworks.lumenctrl.data.LibraryArchive.NotALibrary -> { passwordFor = null; message = tr(R.string.not_a_lumenctrl_library_file) }
+                        else -> { passwordFor = null; message = tr(R.string.couldnt_read_the_file_x, it.message) }
+                    }
+                    password?.fill('\u0000')
                 }
             busy = null
+            passwordBusy = false
         }
     }
 
-    fun cancelImport() { pendingImport = null }
+    fun cancelPassword() { passwordFor = null; passwordError = null }
+
+    fun cancelImport() {
+        pendingImport = null
+        importPassword?.fill('\u0000')
+        importPassword = null
+    }
 
     fun importLibrary() {
         val (uri, _) = pendingImport ?: return
         pendingImport = null
+        val password = importPassword
+        importPassword = null
         viewModelScope.launch {
             busy = tr(R.string.importing_library)
             runCatching {
                 withContext(Dispatchers.IO) {
-                    archive.import(uri) { n -> viewModelScope.launch { busy = tr(R.string.importing_library_x_files, n) } }
+                    archive.import(uri, password) { n -> viewModelScope.launch { busy = tr(R.string.importing_library_x_files, n) } }
                 }
-            }.onSuccess { r ->
+            }.also { password?.fill('\u0000') }.onSuccess { r ->
                 message = tr(R.string.library_imported_x_x_x_x, r.photos, r.albums, r.presets, r.luts)
             }.onFailure {
                 message = if (it is com.vknxworks.lumenctrl.data.LibraryArchive.NotALibrary) tr(R.string.not_a_lumenctrl_library_file)

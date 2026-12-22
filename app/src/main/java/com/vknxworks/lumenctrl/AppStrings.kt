@@ -34,3 +34,9 @@ fun tr(@StringRes id: Int, vararg args: Any?): String = AppStrings.get(id, args)
  */
 fun inSentence(label: String): String =
     if (java.util.Locale.getDefault().language == "de") label else label.lowercase()
+
+/**
+ * A label kept as a string resource (or as plain text when it is the same everywhere, like "16:9"), read when it
+ * is shown. Labels read once when the app starts stay in the old language after the language is changed.
+ */
+fun labelOf(text: Any): String = if (text is Int) tr(text) else text.toString()

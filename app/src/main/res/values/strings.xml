@@ -435,7 +435,7 @@
     <string name="trim">Trim</string>
     <string name="cant_play_this_video_x">Can\'t play this video: %1$s</string>
     <string name="resolution">Resolution</string>
-    <string name="h_264_mp4_30_fps_edits">H.264 MP4, 30 fps. Edits, trim and speed are applied; original audio is copied when the speed is normal.</string>
+    <string name="h_264_mp4_30_fps_edits">H.264 MP4 at the clip\'s own frame rate. Edits, trim and speed are applied; original audio is copied when the speed is normal.</string>
     <string name="keep_remove_location">Keep, remove location</string>
     <string name="keep_all">Keep all</string>
     <string name="strip_all">Strip all</string>
@@ -524,7 +524,7 @@
     <!-- Library export and import -->
     <string name="library_backup">Library backup</string>
     <string name="export_library">Export library</string>
-    <string name="export_library_subtitle">Every photo and video with its edits, versions, ratings, albums, AI masks, music, your presets and LUTs, in one ZIP file. Not encrypted: keep it somewhere safe.</string>
+    <string name="export_library_subtitle">Every photo and video with its edits, versions, ratings, albums, AI masks, music, your presets and LUTs, in one file. You choose a password to protect it.</string>
     <string name="import_library">Import library</string>
     <string name="import_library_subtitle">Adds what\'s in a LumenCtrl library file. Nothing in your library is replaced or deleted.</string>
     <string name="import_">Import</string>
@@ -636,4 +636,17 @@
     <string name="shake_look_preview">Surprise look: only a preview</string>
     <string name="shake_look_discard">Discard</string>
     <string name="shake_look_keep">Keep</string>
+    <string name="protect_password">Password</string>
+    <string name="protect_password_repeat">Same password again</string>
+    <string name="protect_password_short">Use at least 8 characters</string>
+    <string name="protect_password_mismatch">The passwords don\'t match</string>
+    <string name="protect_plain">Without a password</string>
+    <string name="protect_plain_title">Save it unprotected?</string>
+    <string name="protect_wrong_password">Wrong password</string>
+    <string name="protect_damaged">This file is damaged or incomplete</string>
+    <string name="protect_working">Opening…</string>
+    <string name="export_library_password_body">Choose a password for the file, at least 8 characters. Write it down: without it the file can\'t be opened, not even by you. Only LumenCtrl opens the file (Import library); it isn\'t an ordinary ZIP.</string>
+    <string name="export_library_plain_body">The file will be an ordinary ZIP: anyone who gets it can see all your photos, videos and where they were taken. Only do this if you need to open it with another program.</string>
+    <string name="import_library_password_body">This library file is protected. Type the password it was exported with.</string>
+    <string name="protect_open">Open</string>
 </resources>

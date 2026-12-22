@@ -22,9 +22,12 @@ import kotlin.math.roundToInt
  * Rows are finished band by band, so memory stays at a few patch rows, not a full float image.
  */
 object Denoiser {
-    enum class Model(val asset: String, val label: String) {
-        QUALITY("models/nafnet_rgb_large.tflite", tr(R.string.quality)),
-        FAST("models/unet_rgb_fast.tflite", tr(R.string.fast)),
+    enum class Model(val asset: String, private val labelText: Any) {
+        QUALITY("models/nafnet_rgb_large.tflite", R.string.quality),
+        FAST("models/unet_rgb_fast.tflite", R.string.fast);
+
+        /** In the language the app is shown in right now (not the one it started in). */
+        val label: String get() = com.vknxworks.lumenctrl.labelOf(labelText)
     }
 
     class Cancelled : Exception("Cancelled")

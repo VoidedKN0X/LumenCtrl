@@ -60,9 +60,12 @@ import com.vknxworks.lumenctrl.ui.ctrl.CtrlNavPill
 import com.vknxworks.lumenctrl.ui.ctrl.MonoLabel
 import com.vknxworks.lumenctrl.ui.ctrl.NavItem
 
-enum class Tool(val label: String) {
-    PRESETS(tr(R.string.presets)), EDIT(tr(R.string.edit)), MASKS(tr(R.string.masks)), HEAL(tr(R.string.heal)),
-    LAYERS(tr(R.string.text_and_draw)), CROP(tr(R.string.crop)),
+enum class Tool(private val labelText: Any) {
+    PRESETS(R.string.presets), EDIT(R.string.edit), MASKS(R.string.masks), HEAL(R.string.heal),
+    LAYERS(R.string.text_and_draw), CROP(R.string.crop);
+
+    /** In the language the app is shown in right now (not the one it started in). */
+    val label: String get() = com.vknxworks.lumenctrl.labelOf(labelText)
 }
 
 /** What a drag on the photo does in Text & draw. */
@@ -101,7 +104,8 @@ class EditorState {
     var removeRadius by mutableFloatStateOf(0.03f)
 }
 
-private val toolItems = listOf(
+/** Made when shown: the names follow a change of the app's language. */
+private fun toolItems() = listOf(
     NavItem(Tool.PRESETS.label, Icons.Outlined.AutoAwesome),
     NavItem(Tool.EDIT.label, Icons.Outlined.Tune),
     NavItem(Tool.MASKS.label, Icons.Outlined.Layers),
@@ -134,11 +138,12 @@ fun EditorScreen(vm: LumenViewModel) {
         androidx.compose.runtime.LaunchedEffect(shake) { vm.discardShakeLook() }
     }
 
-    Column(Modifier.fillMaxSize().pulseBackground().systemBarsPadding()) {
-        TopBar(vm, st)
-        ImageArea(vm, st, Modifier.weight(1f).fillMaxWidth().padding(top = 8.dp))
-        if (shake != null && shake.appliesTo(vm.params)) ShakeLookBar(vm, surprise)
-        Box(Modifier.fillMaxWidth().height(262.dp)) {
+    EditorFrame(
+        panelHeight = 262.dp,
+        top = { TopBar(vm, st) },
+        picture = { ImageArea(vm, st, Modifier.fillMaxSize()) },
+        below = { if (shake != null && shake.appliesTo(vm.params)) ShakeLookBar(vm, surprise) },
+        panel = {
             when (st.tool) {
                 Tool.PRESETS -> PresetPanel(vm)
                 Tool.EDIT -> EditPanel(vm, st)
@@ -147,17 +152,19 @@ fun EditorScreen(vm: LumenViewModel) {
                 Tool.LAYERS -> LayersPanel(vm, st)
                 Tool.CROP -> CropPanel(vm)
             }
-        }
-        CtrlNavPill(
-            items = toolItems, selected = st.tool.ordinal,
-            onSelect = {
-                st.tool = Tool.entries[it]
-                st.pickWhiteBalance = false
-                st.pickFocus = false
-            },
-            modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 12.dp),
-        )
-    }
+        },
+        bar = {
+            CtrlNavPill(
+                items = toolItems(), selected = st.tool.ordinal,
+                onSelect = {
+                    st.tool = Tool.entries[it]
+                    st.pickWhiteBalance = false
+                    st.pickFocus = false
+                },
+                modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 12.dp),
+            )
+        },
+    )
 
     when (st.sheet) {
         Sheet.EXPORT -> ExportSheet(

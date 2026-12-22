@@ -140,6 +140,6 @@ fun CtrlTheme(accentIndex: Int = 0, content: @Composable () -> Unit) {
         )
     }
     MaterialTheme(colorScheme = scheme, typography = Typography().withFamily(SystemSans)) {
-        CompositionLocalProvider(LocalCtrl provides p, LocalContentColor provides p.text, content = content)
+        CompositionLocalProvider(LocalCtrl provides p, LocalContentColor provides p.text, content = { PrivateKeyboard(content) })
     }
 }

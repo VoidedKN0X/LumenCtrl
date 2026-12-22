@@ -1,5 +1,6 @@
 package com.vknxworks.lumenctrl.ui
 
+import androidx.compose.foundation.horizontalScroll
 import com.vknxworks.lumenctrl.ui.ctrl.pulseBackground
 import com.vknxworks.lumenctrl.ui.ctrl.PulseAccent
 import com.vknxworks.lumenctrl.R
@@ -138,7 +139,7 @@ fun SettingsScreen(vm: LumenViewModel) {
         }
 
         Section(tr(R.string.look)) {
-            Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.horizontalScroll(rememberScrollState()).padding(16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 ACCENTS.forEachIndexed { i, a -> CtrlChip(a.name, s.accent == i, onClick = { s.updateAccent(i) }, swatch = a.dark) }
             }
         }
@@ -155,6 +156,21 @@ fun SettingsScreen(vm: LumenViewModel) {
         val exportLib = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
             if (uri != null) vm.exportLibrary(uri)
         }
+        // The library export asks for a password first; it is only kept until the file picker answers.
+        var askLibPassword by remember { mutableStateOf(false) }
+        var confirmPlainLib by remember { mutableStateOf(false) }
+        var libPassword by remember { mutableStateOf<CharArray?>(null) }
+        val exportLibProtected = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
+            val pw = libPassword
+            libPassword = null
+            when {
+                uri == null -> pw?.fill('\u0000')
+                // The app was restarted while the file picker was open: the password is gone, so nothing is written.
+                pw == null -> runCatching { android.provider.DocumentsContract.deleteDocument(context.contentResolver, uri) }
+                else -> vm.exportLibrary(uri, pw)
+            }
+        }
+        val libName = { "LumenCtrl-library-" + java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date()) + ".zip" }
         val importLib = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
             if (uri != null) vm.inspectLibrary(uri)
         }
@@ -186,14 +202,45 @@ fun SettingsScreen(vm: LumenViewModel) {
 
         Section(tr(R.string.library_backup)) {
             CtrlRow(tr(R.string.export_library), tr(R.string.export_library_subtitle)) {
-                CtrlButton(tr(R.string.export), onClick = {
-                    exportLib.launch("LumenCtrl-library-" + java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date()) + ".zip")
-                })
+                CtrlButton(tr(R.string.export), onClick = { askLibPassword = true })
             }
             Divider()
             CtrlRow(tr(R.string.import_library), tr(R.string.import_library_subtitle)) {
                 CtrlButton(tr(R.string.import_), onClick = { importLib.launch(arrayOf("application/zip", "application/octet-stream")) })
             }
+        }
+        if (askLibPassword) {
+            NewPasswordDialog(
+                title = tr(R.string.export_library),
+                body = tr(R.string.export_library_password_body),
+                confirm = tr(R.string.export),
+                plainLabel = tr(R.string.protect_plain),
+                onPlain = { askLibPassword = false; confirmPlainLib = true },
+                onDismiss = { askLibPassword = false },
+            ) { pw ->
+                askLibPassword = false
+                libPassword = pw
+                runCatching { exportLibProtected.launch(libName() + com.vknxworks.lumenctrl.data.ProtectedFile.EXTENSION) }
+            }
+        }
+        if (confirmPlainLib) {
+            ConfirmDialog(
+                tr(R.string.protect_plain_title),
+                tr(R.string.export_library_plain_body),
+                tr(R.string.protect_plain),
+                onConfirm = { runCatching { exportLib.launch(libName()) } },
+                onDismiss = { confirmPlainLib = false },
+            )
+        }
+        vm.passwordFor?.let { uri ->
+            EnterPasswordDialog(
+                title = tr(R.string.import_library),
+                body = tr(R.string.import_library_password_body),
+                confirm = tr(R.string.protect_open),
+                error = vm.passwordError,
+                busy = vm.passwordBusy,
+                onDismiss = vm::cancelPassword,
+            ) { pw -> vm.inspectLibrary(uri, pw) }
         }
         vm.pendingImport?.let { (_, sum) ->
             ConfirmDialog(

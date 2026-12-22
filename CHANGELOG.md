@@ -4,6 +4,28 @@ What changed in each LumenCtrl release. Every release on the [Releases page](htt
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## v0.13.0 (2026-12-22)
+
+Checked on a test phone (Galaxy S9, Android 16) with generated test pictures and a generated 60 fps clip, updating from 0.12.3 with a library. Seen there: "Edit in LumenCtrl" from another app for a picture and for a video, the protected export and its import (wrong and right password), and a 60 fps clip exported as 60 fps with every frame.
+
+### Added
+- **A password for the library export.** Export library now asks for a password and writes one protected file that only LumenCtrl opens (Import library asks for the password). "Without a password" still writes an ordinary ZIP, after a warning that anyone who gets it can see your photos and where they were taken.
+
+### Changed
+- **Video export keeps the clip's own frame rate.** The encoder was always set up for 30 frames a second, so a 60 fps clip got half the bits it needed; it is now told the clip's real rate (speed changes included) and given bits to match. The export screen says so.
+
+### Fixed
+- **Labels follow a change of language right away.** After switching the app's language, the library filters (All, Picks, Rejected…), the sort order, the editor's tool and group names, the names of the sliders, mask types and export choices stayed in the old language until the app was restarted.
+- **The editor works with the phone on its side.** The photo (or video) had no room there and the bottom bar was crushed; the picture now sits beside the controls.
+- **A video open in the editor said "Can't play this video: null"** after turning the phone or changing the language, although it plays fine.
+- The accent colours in Settings and the video speeds scroll sideways instead of being squeezed on a narrow screen or with large text.
+- The search field's hint stays on one line with large text.
+
+### Security
+- **A library file can't write outside its own folder.** Every file taken from a library archive is checked twice: its name must be a plain file name of the library, and the place it would be written to must be inside the import folder once every "..", link and odd separator is worked out. (The names were already checked; this closes a code-scanning finding properly.)
+- Keyboards are asked not to learn from what you type in the app's fields.
+- Releases are now also signed with APK Signature Scheme v3, and every build checks the app's permissions, its libraries for known vulnerabilities and that the app writes nothing to the system log. Updates install over earlier versions as before.
+
 ## v0.12.3 (2026-12-16)
 
 Checked on a phone (Android 17) with made-up pictures copied into the app's own library (no photos of the phone's owner): the library, the editor, Settings, large text and display size, and landscape.

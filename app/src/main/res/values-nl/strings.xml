@@ -432,7 +432,7 @@
     <string name="trim">Inkorten</string>
     <string name="cant_play_this_video_x">Kan deze video niet afspelen: %1$s</string>
     <string name="resolution">Resolutie</string>
-    <string name="h_264_mp4_30_fps_edits">H.264 MP4, 30 fps. Bewerkingen, inkorten en snelheid worden toegepast; het originele geluid wordt gekopieerd bij normale snelheid.</string>
+    <string name="h_264_mp4_30_fps_edits">H.264 MP4 met de beeldsnelheid van de clip zelf. Bewerkingen, inkorten en snelheid worden toegepast; het originele geluid wordt gekopieerd bij normale snelheid.</string>
     <string name="keep_remove_location">Bewaren, zonder locatie</string>
     <string name="keep_all">Alles bewaren</string>
     <string name="strip_all">Alles weghalen</string>
@@ -516,7 +516,7 @@
     <string name="couldnt_add_the_music_x">Kan de muziek niet toevoegen: %1$s</string>
     <string name="library_backup">Back-up van de bibliotheek</string>
     <string name="export_library">Bibliotheek exporteren</string>
-    <string name="export_library_subtitle">Elke foto en video met bewerkingen, versies, beoordelingen, albums, AI-maskers en muziek, plus je presets en LUTs, in één ZIP-bestand. Niet versleuteld: bewaar het op een veilige plek.</string>
+    <string name="export_library_subtitle">Elke foto en video met bewerkingen, versies, beoordelingen, albums, AI-maskers, muziek, je presets en LUTs, in één bestand. Je kiest een wachtwoord om het te beveiligen.</string>
     <string name="import_library">Bibliotheek importeren</string>
     <string name="import_library_subtitle">Voegt toe wat in een bibliotheekbestand van LumenCtrl zit. Niets in je bibliotheek wordt vervangen of verwijderd.</string>
     <string name="import_">Importeren</string>
@@ -624,4 +624,17 @@
     <string name="shake_look_preview">Verrassingslook: enkel een voorbeeld</string>
     <string name="shake_look_discard">Weggooien</string>
     <string name="shake_look_keep">Houden</string>
+    <string name="protect_password">Wachtwoord</string>
+    <string name="protect_password_repeat">Hetzelfde wachtwoord nog eens</string>
+    <string name="protect_password_short">Gebruik minstens 8 tekens</string>
+    <string name="protect_password_mismatch">De wachtwoorden komen niet overeen</string>
+    <string name="protect_plain">Zonder wachtwoord</string>
+    <string name="protect_plain_title">Onbeveiligd bewaren?</string>
+    <string name="protect_wrong_password">Verkeerd wachtwoord</string>
+    <string name="protect_damaged">Dit bestand is beschadigd of onvolledig</string>
+    <string name="protect_working">Openen…</string>
+    <string name="export_library_password_body">Kies een wachtwoord voor het bestand, minstens 8 tekens. Schrijf het op: zonder kan het bestand niet geopend worden, ook niet door jou. Alleen LumenCtrl opent het bestand (Bibliotheek importeren); het is geen gewone ZIP.</string>
+    <string name="export_library_plain_body">Het bestand wordt een gewone ZIP: iedereen die het krijgt, kan al je foto\'s en video\'s zien en waar ze genomen zijn. Doe dit alleen als je het met een ander programma moet openen.</string>
+    <string name="import_library_password_body">Dit bibliotheekbestand is beveiligd. Typ het wachtwoord waarmee het geëxporteerd is.</string>
+    <string name="protect_open">Openen</string>
 </resources>

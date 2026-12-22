@@ -30,7 +30,7 @@ import com.vknxworks.lumenctrl.ui.ctrl.CtrlToggle
 import com.vknxworks.lumenctrl.ui.ctrl.LabeledSlider
 import com.vknxworks.lumenctrl.ui.ctrl.MonoLabel
 
-private val SIZES = listOf<Pair<String, Int?>>(tr(R.string.full) to null, "4096" to 4096, "2048" to 2048, "1080" to 1080)
+private val SIZES = listOf<Pair<Any, Int?>>(R.string.full to null, "4096" to 4096, "2048" to 2048, "1080" to 1080)
 
 /** Export options for one or many photos: format, size, metadata policy, watermark, edit record. */
 @Composable
@@ -59,7 +59,7 @@ fun ExportSheet(initial: ExportOptions, count: Int, onDismiss: () -> Unit, onExp
         }
         MonoLabel(tr(R.string.long_edge))
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            SIZES.forEach { (label, v) -> CtrlChip(label, o.maxDim == v, onClick = { o = o.copy(maxDim = v) }) }
+            SIZES.forEach { (label, v) -> CtrlChip(com.vknxworks.lumenctrl.labelOf(label), o.maxDim == v, onClick = { o = o.copy(maxDim = v) }) }
         }
         if (!o.format.heif) {
             MonoLabel(tr(R.string.metadata))
