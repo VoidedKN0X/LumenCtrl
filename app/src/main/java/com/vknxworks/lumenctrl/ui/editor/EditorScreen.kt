@@ -231,12 +231,12 @@ private fun ShakeLookBar(vm: LumenViewModel, label: String) {
 internal fun sliderParams(group: Group) = Param.entries.filter { it.group == group && it.ui }
 
 
-/** Calls [onShake] on a firm shake (about 2.7 g), at most once every two seconds. */
+/** Calls [onShake] on a firm shake (about 2.7 g), at most once every two seconds. Listens only while the editor is in front. */
 @Composable
 private fun ShakeDetector(onShake: () -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val latest = androidx.compose.runtime.rememberUpdatedState(onShake)
-    androidx.compose.runtime.DisposableEffect(Unit) {
+    androidx.lifecycle.compose.LifecycleResumeEffect(Unit) {
         val sm = context.getSystemService(android.hardware.SensorManager::class.java)
         val sensor = sm?.getDefaultSensor(android.hardware.Sensor.TYPE_ACCELEROMETER)
         var last = 0L
@@ -250,6 +250,6 @@ private fun ShakeDetector(onShake: () -> Unit) {
             override fun onAccuracyChanged(s: android.hardware.Sensor?, a: Int) {}
         }
         if (sensor != null) sm.registerListener(listener, sensor, android.hardware.SensorManager.SENSOR_DELAY_UI)
-        onDispose { sm?.unregisterListener(listener) }
+        onPauseOrDispose { sm?.unregisterListener(listener) }
     }
 }

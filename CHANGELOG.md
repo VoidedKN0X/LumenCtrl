@@ -4,6 +4,13 @@ What changed in each LumenCtrl release. Every release on the [Releases page](htt
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## v0.13.2 (2026-12-23)
+
+Checked before this release was published, with test builds on a Samsung Galaxy S9 and made-up files: updating from 0.13.1 keeps the library; with a photo open in the editor, the phone's own sensor log shows the motion sensor going off when you leave and on again when you come back; an edit is still there after leaving; a video export finishes in the background. Not tried: shaking the phone, and updating with the app lock on.
+
+### Fixed
+- **The motion sensor stops when you leave the editor**: the "shake for a surprise look" extra kept listening for as long as a photo was open in the editor, also after you left LumenCtrl. It now listens only while the editor is in front. Measured over 20 seconds in the background with a photo open, three times each: 0.13.1 used 380, 410 and 500 ms of processor time, this version 60, 0 and 0 ms.
+
 ## v0.13.1 (2026-12-23)
 
 ### Fixed
