@@ -41,6 +41,7 @@ import com.vknxworks.lumenctrl.render.Exporter
 import com.vknxworks.lumenctrl.render.Histogram
 import com.vknxworks.lumenctrl.ui.lock.AppLock
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -111,6 +112,10 @@ class LumenViewModel(app: Application) : AndroidViewModel(app), com.vknxworks.lu
      * Exports already saved to Pictures/Lumen and Movies/Lumen are not touched.
      */
     override suspend fun forgetEverything() {
+        // Written down first and taken away last: if the app is ended halfway, the next start finishes the job.
+        val started = File(getApplication<Application>().filesDir, RESET_MARK)
+        withContext(Dispatchers.IO) { runCatching { started.createNewFile() } }
+        openJob?.cancel(); loadedFor = null
         if (openPhoto != null) { openPhoto = null; preview = null; basePreview = null; baseDenoised = null; denoised = null; screen = Screen.LIBRARY }
         pendingShare = emptyList(); pendingEdit = null
         val app = getApplication<Application>()
@@ -124,6 +129,7 @@ class LumenViewModel(app: Application) : AndroidViewModel(app), com.vknxworks.lu
         catalog.forgetCachedMeta()
         settings.resetAll()
         vault.disable()
+        withContext(Dispatchers.IO) { started.delete() }
         legacyLock = false
         AppLock.markUnlocked()
         selection = emptySet()
@@ -658,6 +664,8 @@ class LumenViewModel(app: Application) : AndroidViewModel(app), com.vknxworks.lu
             File(app.cacheDir, "share").deleteRecursively()
             File(app.cacheDir, "export").deleteRecursively()
         }
+        // "Forgot PIN?" was cut off: finish it. The lock screen stays until everything is gone.
+        if (File(app.filesDir, RESET_MARK).exists()) viewModelScope.launch(Dispatchers.Main) { forgetEverything() }
         refresh(); loadLooks()
     }
 
@@ -864,20 +872,33 @@ class LumenViewModel(app: Application) : AndroidViewModel(app), com.vknxworks.lu
 
     // ---- Editor lifecycle ----
 
+    /** Loading the open photo or video. Stopped when it's closed or another one is opened, so it can't arrive in the wrong place. */
+    private var openJob: Job? = null
+
+    /** Saving what was closed last. Opening waits for it, so the same photo never opens with its edits from before. */
+    private var saveJob: Job? = null
+
+    /** The photo [params], [versions] and the masks belong to; null until they are loaded. */
+    private var loadedFor: String? = null
+
     fun open(photo: Catalog.Photo) {
         shakeLook = null
+        openJob?.cancel()
+        loadedFor = null
         if (photo.isVideo) { openVideo(photo); return }
         openPhoto = photo
         preview = null
         histogram = null
         screen = Screen.EDITOR
-        viewModelScope.launch {
+        openJob = viewModelScope.launch {
+            saveJob?.join()
             val loaded = catalog.loadParams(photo)
             params = loaded
             committed = loaded
             undoStack.clear(); redoStack.clear(); updateHistory()
             versions = catalog.versions(photo)
             aiMasks = catalog.loadAiMasks(photo)
+            loadedFor = photo.id
             sourceGain = withContext(Dispatchers.IO) { Hdr.readSourceGain(photo.original) }
             baseDenoised = withContext(Dispatchers.IO) {
                 Denoiser.fileFor(photo.original).takeIf { it.exists() }
@@ -889,6 +910,7 @@ class LumenViewModel(app: Application) : AndroidViewModel(app), com.vknxworks.lu
                 // 3072 px keeps detail when zooming in the loupe.
                 withContext(Dispatchers.IO) { ImageLoader.decode(photo.original, 3072) }
             }.getOrElse {
+                if (it is kotlinx.coroutines.CancellationException) throw it
                 message = tr(R.string.cant_open_this_photo_x, it.message)
                 openPhoto = null
                 screen = Screen.LIBRARY
@@ -974,6 +996,10 @@ class LumenViewModel(app: Application) : AndroidViewModel(app), com.vknxworks.lu
     fun close() {
         shakeLook = null
         val photo = openPhoto ?: return
+        openJob?.cancel()
+        // Closed before its edits were loaded: what's here still belongs to the photo before it, so nothing is saved.
+        val ready = loadedFor == photo.id
+        loadedFor = null
         val finalParams = params
         val keepAi = (listOf(finalParams) + versions.map { it.params }).flatMap { p -> p.masks.map { it.id } }.toSet()
         val keepRemovals = (listOf(finalParams) + versions.map { it.params }).flatMap { p -> p.removals.map { it.id } }.toSet()
@@ -990,11 +1016,18 @@ class LumenViewModel(app: Application) : AndroidViewModel(app), com.vknxworks.lu
         denoiseCancel = true
         hdrPreview = null
         screen = Screen.LIBRARY
-        viewModelScope.launch {
+        if (!ready) return
+        val before = saveJob
+        val save = viewModelScope.launch {
+            before?.join()
             catalog.saveParams(photo, finalParams)
             catalog.pruneAiMasks(photo, keepAi)
             catalog.pruneRemovals(photo, keepRemovals)
             catalog.pruneMusic(photo, keepMusic)
+        }
+        saveJob = save
+        viewModelScope.launch {
+            save.join()
             renderThumb(photo, finalParams)
             thumbVersion++
             refresh()
@@ -1011,12 +1044,14 @@ class LumenViewModel(app: Application) : AndroidViewModel(app), com.vknxworks.lu
         denoised = null
         aiMasks = emptyMap()
         screen = Screen.VIDEO
-        viewModelScope.launch {
+        openJob = viewModelScope.launch {
+            saveJob?.join()
             val loaded = catalog.loadParams(photo)
             params = loaded
             committed = loaded
             undoStack.clear(); redoStack.clear(); updateHistory()
             versions = catalog.versions(photo)
+            loadedFor = photo.id
             // A still frame stands in for the photo: Auto, the WB eyedropper and crop use it.
             preview = withContext(Dispatchers.IO) { ImageLoader.decodeAny(photo, 1600, loaded.video.trimStartMs + 500) }
         }
@@ -1028,7 +1063,7 @@ class LumenViewModel(app: Application) : AndroidViewModel(app), com.vknxworks.lu
         if (!photo.isVideo) return
         viewModelScope.launch {
             withContext(Dispatchers.IO) { ImageLoader.videoFrame(photo.original, timeMs, 1600, photo.meta.width, photo.meta.height) }
-                ?.let { preview = it }
+                ?.let { if (openPhoto?.id == photo.id) preview = it }
         }
     }
 
@@ -1094,7 +1129,7 @@ class LumenViewModel(app: Application) : AndroidViewModel(app), com.vknxworks.lu
     fun exportVideos(ids: List<String>, maxEdge: Int, share: Boolean, reel: Boolean = false) {
         val app = getApplication<Application>()
         viewModelScope.launch {
-            if (openPhoto?.isVideo == true) catalog.saveParams(openPhoto!!, params)
+            if (openPhoto?.isVideo == true && loadedFor == openPhoto?.id) catalog.saveParams(openPhoto!!, params)
             // catalog.photo reads the disk: off the main thread.
             val clips = withContext(Dispatchers.IO) { ids.map { catalog.photo(it) } }.filter { it.isVideo }.map { clipFor(it, catalog.loadParams(it)) }
             if (clips.isEmpty()) return@launch
@@ -1230,6 +1265,8 @@ class LumenViewModel(app: Application) : AndroidViewModel(app), com.vknxworks.lu
 
     private fun persist() {
         val photo = openPhoto ?: return
+        // Still loading: what's here belongs to the photo before it.
+        if (loadedFor != photo.id) return
         val p = params
         viewModelScope.launch { catalog.saveParams(photo, p) }
     }
@@ -1313,7 +1350,7 @@ class LumenViewModel(app: Application) : AndroidViewModel(app), com.vknxworks.lu
         // The shake egg's preview is not part of the edit: it goes, so what you see matches what is exported.
         shakeLook = null
         viewModelScope.launch {
-            catalog.saveParams(photo, params)
+            if (loadedFor == photo.id) catalog.saveParams(photo, params)
             exportPhotos(listOf(photo.id), options, share)
         }
     }
@@ -1324,6 +1361,8 @@ class LumenViewModel(app: Application) : AndroidViewModel(app), com.vknxworks.lu
         /** A 96³ .cube file is about 25 MB of text; anything bigger isn't a LUT LumenCtrl can use. */
         const val MAX_LUT_BYTES = 32L * 1024 * 1024
         /** Music copied into the library: generous for long songs in lossless formats. */
+        /** There from the start of "Forgot PIN?" until everything is erased and the lock is off. */
+        const val RESET_MARK = "reset-started"
         const val MAX_MUSIC_BYTES = 300L * 1024 * 1024
     }
 }

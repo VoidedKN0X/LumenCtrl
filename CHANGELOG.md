@@ -4,6 +4,19 @@ What changed in each LumenCtrl release. Every release on the [Releases page](htt
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## v0.13.1 (2026-12-23)
+
+### Fixed
+- The library grid keeps at most 32 MB of small pictures in memory. In a library of 200 photos LumenCtrl now uses about 30 MB less after scrolling through it.
+- The accent follows your wallpaper colours; it was always green.
+
+### Changed
+- The app's name is written the way it is in the other Ctrl apps.
+- A photo's edits are only saved once they have been loaded, so opening and closing photos very quickly can't mix them up.
+
+### Security
+- If the app is closed while "Forgot PIN?" is erasing, it finishes at the next start.
+
 ## v0.13.0 (2026-12-22)
 
 Checked on a test phone (Galaxy S9, Android 16) with generated test pictures and a generated 60 fps clip, updating from 0.12.3 with a library. Seen there: "Edit in LumenCtrl" from another app for a picture and for a video, the protected export and its import (wrong and right password), and a 60 fps clip exported as 60 fps with every frame.

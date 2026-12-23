@@ -85,8 +85,6 @@ object CtrlType {
     val label = TextStyle(fontFamily = SystemSans, fontSize = 11.sp, letterSpacing = 0.em, fontWeight = FontWeight.W500)
     /** Mono values next to rows, e.g. "+0.30 EV". */
     val value = TextStyle(fontFamily = SystemSans, fontSize = 12.sp, fontWeight = FontWeight.W500)
-    /** Wordmark, e.g. "PROX/CTRL". */
-    val wordmark = TextStyle(fontFamily = SystemSans, fontSize = 13.sp, letterSpacing = 0.em, fontWeight = FontWeight.W600)
     /** Screen headline, e.g. "VKLab". */
     val display = TextStyle(fontFamily = SystemSans, fontSize = 56.sp, lineHeight = 53.sp, letterSpacing = (-0.04).em, fontWeight = FontWeight.W700)
     val title = TextStyle(fontFamily = SystemSans, fontSize = 18.sp, fontWeight = FontWeight.W600)
@@ -105,10 +103,10 @@ private fun Typography.withFamily(f: FontFamily) = Typography(
     labelSmall = labelSmall.copy(fontFamily = f),
 )
 
-/** The accent options from the canvas's accent tweak. */
+/** The accent options. Read each time: the first one is the wallpaper's colour, which isn't known yet when the app starts. */
 data class Accent(val name: String, val dark: Color, val lightFill: Color, val lightOn: Color, val lightText: Color)
 
-val ACCENTS = listOf(
+val ACCENTS get() = listOf(
     Accent(tr(R.string.lavender), PulseAccent.fill(Color(0xFF34D399)), PulseAccent.fill(Color(0xFF34D399)), Color(0xFF000000), PulseAccent.ink(Color(0xFF0B7A5C))),
     Accent(tr(R.string.ember), Color(0xFFFF6A2B), Color(0xFFFF6A2B), Color(0xFF000000), Color(0xFFB8400F)),
     Accent(tr(R.string.sky), Color(0xFF5CC8FF), Color(0xFF5CC8FF), Color(0xFF000000), Color(0xFF0A6E9E)),

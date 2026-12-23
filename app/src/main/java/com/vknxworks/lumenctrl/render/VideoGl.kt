@@ -161,6 +161,7 @@ class VideoRenderer(private val uprightW: Int, private val uprightH: Int) : GLSu
     private val blit = VideoBlit()
     private var oes = 0
     private var st: SurfaceTexture? = null
+    private var surface: Surface? = null
     private val matrix = FloatArray(16)
     private var viewW = 1
     private var viewH = 1
@@ -176,7 +177,8 @@ class VideoRenderer(private val uprightW: Int, private val uprightH: Int) : GLSu
         tex.setOnFrameAvailableListener { frameReady = true; requestRender?.invoke() }
         st = tex
         hasFrame = false
-        onSurface?.invoke(Surface(tex))
+        surface?.release()
+        surface = Surface(tex).also { onSurface?.invoke(it) }
     }
 
     override fun onSurfaceChanged(gl: GL10?, width: Int, height: Int) { viewW = width; viewH = height }
@@ -204,5 +206,5 @@ class VideoRenderer(private val uprightW: Int, private val uprightH: Int) : GLSu
         program.draw(src, w, h, r.w, r.h, p, opt)
     }
 
-    fun release() { st?.release(); st = null }
+    fun release() { surface?.release(); surface = null; st?.release(); st = null }
 }

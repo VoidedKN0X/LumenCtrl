@@ -14,7 +14,11 @@ import kotlin.math.max
 import kotlin.math.roundToInt
 
 object ImageLoader {
-    private val thumbCache = LruCache<String, ImageBitmap>(150)
+    /** Small pictures for the grid, by size and not by number: about 70 of them, several screens full. */
+    private val thumbCache = object : LruCache<String, ImageBitmap>(THUMB_CACHE_KB) {
+        override fun sizeOf(key: String, value: ImageBitmap) = (value.width * value.height / 256).coerceAtLeast(1)
+    }
+    private const val THUMB_CACHE_KB = 32 * 1024
 
     /**
      * Folder for small copies of unedited photos, so the library grid doesn't decode every full-size original

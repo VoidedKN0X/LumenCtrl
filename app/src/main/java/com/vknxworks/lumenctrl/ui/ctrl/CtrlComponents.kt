@@ -43,9 +43,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 
 // Ctrl Tonal: no sharp edges. Buttons and nav items are pills, cards 28dp, menus 22dp.
@@ -53,17 +50,13 @@ val SquircleSm = RoundedCornerShape(percent = 50)   // buttons
 val SquircleMd = RoundedCornerShape(22.dp)          // menus, snackbars
 val CardShape = RoundedCornerShape(28.dp)           // cards
 
-/** "LUMEN/CTRL" in mono, with the slash in the accent color. */
+/** The app's name in the top bar. */
 @Composable
 fun Wordmark(name: String, modifier: Modifier = Modifier) {
-    val c = Ctrl.colors
     Text(
-        buildAnnotatedString {
-            append(name.uppercase())
-            withStyle(SpanStyle(color = c.accentText)) { append("/") }
-            append("CTRL")
-        },
-        style = CtrlType.wordmark, color = c.text, modifier = modifier,
+        name + "Ctrl", modifier = modifier,
+        style = androidx.compose.material3.MaterialTheme.typography.titleSmall, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
+        maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
     )
 }
 
