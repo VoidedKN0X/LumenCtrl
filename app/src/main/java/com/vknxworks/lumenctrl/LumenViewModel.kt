@@ -107,6 +107,13 @@ class LumenViewModel(app: Application) : AndroidViewModel(app), com.vknxworks.lu
     override fun disableLock() { vault.disable() }
 
     /**
+     * The key behind the PIN can't be used any more and the fingerprint doesn't open the lock either. Unlike "Forgot
+     * PIN?" everything stays: nothing here is encrypted with that key. The old lock stays until [pin] is saved, so cut
+     * off before that, this can be done again.
+     */
+    override suspend fun replaceLostLock(pin: String): Unit = withContext(Dispatchers.Default) { vault.setUp(pin) }
+
+    /**
      * "Forgot PIN?": the PIN can't be recovered, and skipping it would make the lock pointless, so everything the
      * lock protects is deleted (the library, presets and LUTs), the settings are reset and the lock is turned off.
      * Exports already saved to Pictures/Lumen and Movies/Lumen are not touched.
