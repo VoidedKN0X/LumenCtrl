@@ -443,6 +443,7 @@
     <string name="my_preset">Mijn preset</string>
     <string name="saved_preset_x">Preset \"%1$s\" bewaard</string>
     <string name="couldnt_save_the_preset_x">Kan de preset niet bewaren: %1$s</string>
+    <string name="couldnt_save">Dit bewaren is niet gelukt. Wat al bewaard was, is er nog.</string>
     <string name="your_presets">Je presets</string>
     <string name="save_current_look">Huidige look bewaren</string>
     <string name="save_current_look_hint">Bewaart de schuifregelaars, curves en LUT van deze foto als preset voor andere foto\'s. Bijsnijden, maskers en plekken blijven bij de foto.</string>

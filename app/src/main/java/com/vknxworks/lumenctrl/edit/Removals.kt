@@ -6,6 +6,7 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
+import com.vknxworks.lumenctrl.data.takePlaceOf
 import com.vknxworks.lumenctrl.model.Removal
 import java.io.File
 import java.util.UUID
@@ -143,6 +144,6 @@ object Removals {
         val f = fileFor(original, id)
         val tmp = File(f.path + ".tmp")
         tmp.outputStream().use { patch.compress(Bitmap.CompressFormat.PNG, 100, it) }
-        if (!tmp.renameTo(f)) { f.delete(); tmp.renameTo(f) }
+        tmp.takePlaceOf(f)
     }
 }

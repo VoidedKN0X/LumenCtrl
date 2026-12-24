@@ -16,7 +16,7 @@ class UserPresets(filesDir: File) {
     fun save(list: List<UserPreset>) {
         val tmp = File(file.path + ".tmp")
         tmp.writeText(toJson(list))
-        if (!tmp.renameTo(file)) { file.delete(); tmp.renameTo(file) }
+        tmp.takePlaceOf(file)
     }
 
     companion object {

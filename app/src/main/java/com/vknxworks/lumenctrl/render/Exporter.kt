@@ -1,5 +1,6 @@
 package com.vknxworks.lumenctrl.render
 
+import com.vknxworks.lumenctrl.data.takePlaceOf
 import com.vknxworks.lumenctrl.tr
 import android.content.ContentValues
 import android.content.Context
@@ -317,6 +318,6 @@ object Exporter {
     fun saveJpeg(bitmap: Bitmap, file: File, quality: Int = 85) {
         val tmp = File(file.path + ".tmp")
         tmp.outputStream().use { bitmap.compress(Bitmap.CompressFormat.JPEG, quality, it) }
-        if (!tmp.renameTo(file)) { file.delete(); tmp.renameTo(file) }
+        tmp.takePlaceOf(file)
     }
 }

@@ -446,6 +446,7 @@
     <string name="my_preset">Mon préréglage</string>
     <string name="saved_preset_x">Préréglage « %1$s » enregistré</string>
     <string name="couldnt_save_the_preset_x">Impossible d\'enregistrer le préréglage : %1$s</string>
+    <string name="couldnt_save">L\'enregistrement a échoué. Ce qui était déjà enregistré est toujours là.</string>
     <string name="your_presets">Vos préréglages</string>
     <string name="save_current_look">Enregistrer le style actuel</string>
     <string name="save_current_look_hint">Enregistre les curseurs, les courbes et la LUT de cette photo comme préréglage utilisable sur d\'autres photos. Le recadrage, les masques et les points restent avec la photo.</string>

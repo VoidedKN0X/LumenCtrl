@@ -204,7 +204,7 @@ class LibraryArchive(private val context: Context) {
                 if (albums > 0) {
                     val tmp = File(file.path + ".tmp")
                     tmp.writeText(current.toString())
-                    if (!tmp.renameTo(file)) { file.delete(); tmp.renameTo(file) }
+                    tmp.takePlaceOf(file)
                 }
             }
 

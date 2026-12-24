@@ -12,6 +12,7 @@ import androidx.core.content.FileProvider
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import android.hardware.usb.UsbDevice
+import com.vknxworks.lumenctrl.data.takePlaceOf
 import com.vknxworks.lumenctrl.data.CamPhoto
 import com.vknxworks.lumenctrl.data.CameraImport
 import com.vknxworks.lumenctrl.data.Album
@@ -40,12 +41,14 @@ import com.vknxworks.lumenctrl.render.ExportOptions
 import com.vknxworks.lumenctrl.render.Exporter
 import com.vknxworks.lumenctrl.render.Histogram
 import com.vknxworks.lumenctrl.ui.lock.AppLock
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.IOException
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -287,7 +290,7 @@ class LumenViewModel(app: Application) : AndroidViewModel(app), com.vknxworks.lu
                     val f = Denoiser.fileFor(photo.original)
                     val tmp = File(f.path + ".tmp")
                     tmp.outputStream().use { out.compress(Bitmap.CompressFormat.JPEG, 97, it) }
-                    if (!tmp.renameTo(f)) { f.delete(); tmp.renameTo(f) }
+                    tmp.takePlaceOf(f)
                     out.recycle()
                     ImageLoader.decode(f, 3072)
                 }
@@ -428,7 +431,7 @@ class LumenViewModel(app: Application) : AndroidViewModel(app), com.vknxworks.lu
     }
 
     fun renameLut(id: String, name: String) {
-        viewModelScope.launch {
+        saving {
             withContext(Dispatchers.IO) { com.vknxworks.lumenctrl.data.Luts.rename(id, name) }
             luts = withContext(Dispatchers.IO) { com.vknxworks.lumenctrl.data.Luts.list() }
         }
@@ -437,7 +440,7 @@ class LumenViewModel(app: Application) : AndroidViewModel(app), com.vknxworks.lu
     /** Deletes an imported LUT. Edits that used it render without it from now on. */
     fun deleteLut(id: String) {
         if (params.lut == id) edit(tr(R.string.lut_x, tr(R.string.no_lut))) { it.copy(lut = null) }
-        viewModelScope.launch {
+        saving {
             withContext(Dispatchers.IO) { com.vknxworks.lumenctrl.data.Luts.delete(id) }
             luts = withContext(Dispatchers.IO) { com.vknxworks.lumenctrl.data.Luts.list() }
             thumbVersion++
@@ -690,7 +693,7 @@ class LumenViewModel(app: Application) : AndroidViewModel(app), com.vknxworks.lu
 
     fun import(uris: List<Uri>) {
         if (uris.isEmpty()) return
-        viewModelScope.launch {
+        saving {
             busy = tr(R.string.importing_x_photo_s, uris.size)
             val ids = catalog.import(uris)
             albumFilter?.let { a -> catalog.updateMeta(ids) { it.copy(albums = it.albums + a) } }
@@ -720,12 +723,20 @@ class LumenViewModel(app: Application) : AndroidViewModel(app), com.vknxworks.lu
     fun addToAlbum(ids: Set<String>, albumId: String) = updateMeta(ids) { it.copy(albums = it.albums + albumId) }
     fun removeFromAlbum(ids: Set<String>, albumId: String) = updateMeta(ids) { it.copy(albums = it.albums - albumId) }
 
+    /** Work that writes to the library. A save that fails is said; what was saved before is still there. */
+    private fun saving(work: suspend CoroutineScope.() -> Unit): Job = viewModelScope.launch {
+        try { work() } catch (e: IOException) {
+            busy = null
+            message = tr(R.string.couldnt_save)
+        }
+    }
+
     private fun updateMeta(ids: Set<String>, t: (com.vknxworks.lumenctrl.data.PhotoMeta) -> com.vknxworks.lumenctrl.data.PhotoMeta) {
-        viewModelScope.launch { catalog.updateMeta(ids, t); refresh() }
+        saving { catalog.updateMeta(ids, t); refresh() }
     }
 
     fun createAlbum(name: String, add: Set<String> = emptySet()) {
-        viewModelScope.launch {
+        saving {
             val a = catalog.createAlbum(name)
             if (add.isNotEmpty()) catalog.updateMeta(add) { it.copy(albums = it.albums + a.id) }
             refresh()
@@ -733,10 +744,10 @@ class LumenViewModel(app: Application) : AndroidViewModel(app), com.vknxworks.lu
         }
     }
 
-    fun renameAlbum(id: String, name: String) { viewModelScope.launch { catalog.renameAlbum(id, name); refresh() } }
+    fun renameAlbum(id: String, name: String) { saving { catalog.renameAlbum(id, name); refresh() } }
 
     fun deleteAlbum(id: String) {
-        viewModelScope.launch {
+        saving {
             catalog.deleteAlbum(id)
             if (albumFilter == id) albumFilter = null
             refresh()
@@ -755,7 +766,7 @@ class LumenViewModel(app: Application) : AndroidViewModel(app), com.vknxworks.lu
     fun pasteToSelected() {
         val c = clipboard ?: return
         val ids = selection
-        viewModelScope.launch {
+        saving {
             busy = tr(R.string.pasting_settings)
             allPhotos.filter { it.id in ids }.forEach { p ->
                 val merged = catalog.loadParams(p).pasteAdjustmentsFrom(c)
@@ -1025,7 +1036,7 @@ class LumenViewModel(app: Application) : AndroidViewModel(app), com.vknxworks.lu
         screen = Screen.LIBRARY
         if (!ready) return
         val before = saveJob
-        val save = viewModelScope.launch {
+        val save = saving {
             before?.join()
             catalog.saveParams(photo, finalParams)
             catalog.pruneAiMasks(photo, keepAi)
@@ -1135,11 +1146,11 @@ class LumenViewModel(app: Application) : AndroidViewModel(app), com.vknxworks.lu
     /** Exports videos (each with its edit) to Movies/Lumen, or shares them. */
     fun exportVideos(ids: List<String>, maxEdge: Int, share: Boolean, reel: Boolean = false) {
         val app = getApplication<Application>()
-        viewModelScope.launch {
+        saving {
             if (openPhoto?.isVideo == true && loadedFor == openPhoto?.id) catalog.saveParams(openPhoto!!, params)
             // catalog.photo reads the disk: off the main thread.
             val clips = withContext(Dispatchers.IO) { ids.map { catalog.photo(it) } }.filter { it.isVideo }.map { clipFor(it, catalog.loadParams(it)) }
-            if (clips.isEmpty()) return@launch
+            if (clips.isEmpty()) return@saving
             val jobs = if (reel) listOf(clips) else clips.map { listOf(it) }
             val outDir = File(app.cacheDir, if (share) "share" else "export").apply { if (share) deleteRecursively(); mkdirs() }
             val uris = mutableListOf<Uri>()
@@ -1275,7 +1286,7 @@ class LumenViewModel(app: Application) : AndroidViewModel(app), com.vknxworks.lu
         // Still loading: what's here belongs to the photo before it.
         if (loadedFor != photo.id) return
         val p = params
-        viewModelScope.launch { catalog.saveParams(photo, p) }
+        saving { catalog.saveParams(photo, p) }
     }
 
     fun copySettings() { clipboard = params; message = tr(R.string.settings_copied) }
@@ -1340,7 +1351,7 @@ class LumenViewModel(app: Application) : AndroidViewModel(app), com.vknxworks.lu
         val photo = openPhoto ?: return
         val v = Version(tr(R.string.version_x, versions.size + 1), System.currentTimeMillis(), params)
         versions = versions + v
-        viewModelScope.launch { catalog.saveVersions(photo, versions) }
+        saving { catalog.saveVersions(photo, versions) }
         message = tr(R.string.saved_x, v.name)
     }
 
@@ -1349,14 +1360,14 @@ class LumenViewModel(app: Application) : AndroidViewModel(app), com.vknxworks.lu
     fun deleteVersion(v: Version) {
         val photo = openPhoto ?: return
         versions = versions - v
-        viewModelScope.launch { catalog.saveVersions(photo, versions) }
+        saving { catalog.saveVersions(photo, versions) }
     }
 
     fun exportCurrent(options: ExportOptions, share: Boolean) {
         val photo = openPhoto ?: return
         // The shake egg's preview is not part of the edit: it goes, so what you see matches what is exported.
         shakeLook = null
-        viewModelScope.launch {
+        saving {
             if (loadedFor == photo.id) catalog.saveParams(photo, params)
             exportPhotos(listOf(photo.id), options, share)
         }

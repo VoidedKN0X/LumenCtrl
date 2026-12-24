@@ -4,6 +4,14 @@ What changed in each LumenCtrl release. Every release on the [Releases page](htt
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## v0.13.4 (2026-12-24)
+
+Checked before this release was published, on a Samsung Galaxy S9 with made-up photos and test builds shrunk like the released ones: updating from 0.13.3 with an edited photo, its rating, an album and a preset; and an edit while the library folder couldn't be written. 0.13.3 closed then, this version says so, keeps what was saved, and saved the edit on leaving the editor once the folder could be written again. A refused last step of a save only has automatic tests.
+
+### Fixed
+- **A save that can't be put in its place no longer removes the copy that was there.** This is about your edits, versions, ratings, albums, presets, LUTs and AI masks. If the phone's storage refused the last step of a save twice in a row, the good copy was already deleted.
+- **LumenCtrl no longer closes when saving an edit, a version, an album or a rating fails,** for example because the storage is full. It says so, and what was saved before is still there.
+
 ## v0.13.3 (2026-12-24)
 
 Checked before this release was published, with test builds on a Samsung Galaxy S9: updating from 0.13.2 with the app lock on, a wrong and the right PIN and a second start, in builds shrunk like the released ones. In a debug build: the page for a lost key, that trying the PIN there doesn't count as a wrong try, and the digits with the phone on its side. The way back in with a fingerprint or by resetting the lock is the same code as in the other apps of the series; it was not tried in this app itself.

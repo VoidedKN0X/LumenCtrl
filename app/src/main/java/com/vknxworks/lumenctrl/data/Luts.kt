@@ -56,7 +56,7 @@ object Luts {
         list.forEach { a.put(JSONObject().put("id", it.id).put("name", it.name).put("size", it.size)) }
         val tmp = File(f.path + ".tmp")
         tmp.writeText(a.toString())
-        if (!tmp.renameTo(f)) { f.delete(); tmp.renameTo(f) }
+        tmp.takePlaceOf(f)
     }
 
     /** Stores a parsed LUT under [name] and returns it. Call off the main thread. */
@@ -116,7 +116,7 @@ object Luts {
             lut.domainMax.forEach(out::writeFloat)
             lut.data.forEach(out::writeFloat)
         }
-        if (!tmp.renameTo(f)) { f.delete(); tmp.renameTo(f) }
+        tmp.takePlaceOf(f)
     }
 
     fun read(f: File): CubeLut = DataInputStream(f.inputStream().buffered()).use { inp ->

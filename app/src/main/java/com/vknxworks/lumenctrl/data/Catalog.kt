@@ -336,7 +336,7 @@ class Catalog(private val context: Context) {
         val f = File(dir, "${photo.id}.ai-$maskId.png")
         val tmp = File(f.path + ".tmp")
         tmp.outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
-        if (!tmp.renameTo(f)) { f.delete(); tmp.renameTo(f) }
+        tmp.takePlaceOf(f)
     }
 
     suspend fun loadAiMasks(photo: Photo): Map<String, Bitmap> = withContext(Dispatchers.IO) {
@@ -383,6 +383,6 @@ class Catalog(private val context: Context) {
     private fun atomicWrite(file: File, text: String) {
         val tmp = File(file.path + ".tmp")
         tmp.writeText(text)
-        if (!tmp.renameTo(file)) { file.delete(); tmp.renameTo(file) }
+        tmp.takePlaceOf(file)
     }
 }

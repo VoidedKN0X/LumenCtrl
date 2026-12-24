@@ -446,6 +446,7 @@
     <string name="my_preset">Mein Preset</string>
     <string name="saved_preset_x">Preset \"%1$s\" gespeichert</string>
     <string name="couldnt_save_the_preset_x">Preset konnte nicht gespeichert werden: %1$s</string>
+    <string name="couldnt_save">Das konnte nicht gespeichert werden. Was schon gespeichert war, ist noch da.</string>
     <string name="your_presets">Deine Presets</string>
     <string name="save_current_look">Aktuellen Look speichern</string>
     <string name="save_current_look_hint">Speichert die Regler, Kurven und LUT dieses Fotos als Preset, das du für andere Fotos verwenden kannst. Zuschnitt, Masken und Stellen bleiben beim Foto.</string>

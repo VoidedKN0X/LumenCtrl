@@ -447,6 +447,7 @@
     <string name="my_preset">My preset</string>
     <string name="saved_preset_x">Saved preset \"%1$s\"</string>
     <string name="couldnt_save_the_preset_x">Couldn\'t save the preset: %1$s</string>
+    <string name="couldnt_save">Couldn\'t save this. What was saved before is still there.</string>
     <string name="your_presets">Your presets</string>
     <string name="save_current_look">Save current look</string>
     <string name="save_current_look_hint">Saves this photo\'s sliders, curves and LUT as a preset you can use on other photos. Crop, masks and spots stay with the photo.</string>
