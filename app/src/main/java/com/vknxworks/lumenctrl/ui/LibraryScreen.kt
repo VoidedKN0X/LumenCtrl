@@ -415,6 +415,28 @@ fun ConfirmDialog(title: String, text: String, confirm: String, onConfirm: () ->
     )
 }
 
+/** [what] is there but can't be read. Starting over is asked once more, because it is a choice to go on without it. */
+@Composable
+fun UnreadableDialog(what: String, onRetry: () -> Unit, onStartOver: () -> Unit, onDismiss: () -> Unit) {
+    val c = Ctrl.colors
+    var sure by remember(what) { mutableStateOf(false) }
+    AlertDialog(
+        onDismissRequest = onDismiss, containerColor = c.surface, shape = CardShape,
+        title = { Text(tr(if (sure) R.string.start_over_q else R.string.unreadable_title), style = CtrlType.title, color = c.text) },
+        text = { Text(tr(if (sure) R.string.start_over_text else R.string.unreadable_text, what), color = c.muted) },
+        confirmButton = {
+            if (sure) CtrlButton(tr(R.string.start_over), onClick = onStartOver, style = CtrlButtonStyle.Accent)
+            else CtrlButton(tr(R.string.try_again), onClick = onRetry, style = CtrlButtonStyle.Accent)
+        },
+        dismissButton = {
+            Row {
+                if (!sure) CtrlButton(tr(R.string.start_over), onClick = { sure = true }, style = CtrlButtonStyle.Ghost)
+                CtrlButton(tr(R.string.cancel), onClick = onDismiss, style = CtrlButtonStyle.Ghost)
+            }
+        },
+    )
+}
+
 @Composable
 fun TextDialog(
     title: String, initial: String, confirm: String, onConfirm: (String) -> Unit, onDismiss: () -> Unit,

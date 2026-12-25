@@ -19,6 +19,7 @@ import com.vknxworks.lumenctrl.data.Album
 import com.vknxworks.lumenctrl.data.Catalog
 import com.vknxworks.lumenctrl.data.ImageLoader
 import com.vknxworks.lumenctrl.data.Settings
+import com.vknxworks.lumenctrl.data.UnreadableException
 import com.vknxworks.lumenctrl.data.Version
 import com.vknxworks.lumenctrl.edit.AiAtlas
 import com.vknxworks.lumenctrl.edit.AutoTools
@@ -46,6 +47,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
@@ -131,7 +133,7 @@ class LumenViewModel(app: Application) : AndroidViewModel(app), com.vknxworks.lu
         val app = getApplication<Application>()
         withContext(Dispatchers.IO) {
             File(app.filesDir, "library").listFiles()?.forEach { it.deleteRecursively() }
-            File(app.filesDir, "presets.json").delete()
+            app.filesDir.listFiles { f -> f.name.startsWith("presets.json") }?.forEach { it.delete() }
             File(app.filesDir, "luts").listFiles()?.forEach { it.deleteRecursively() }
             File(app.filesDir, "import-staging").deleteRecursively()
             app.cacheDir.listFiles()?.forEach { it.deleteRecursively() }
@@ -349,8 +351,16 @@ class LumenViewModel(app: Application) : AndroidViewModel(app), com.vknxworks.lu
 
     private fun loadLooks() {
         viewModelScope.launch {
-            userPresets = withContext(Dispatchers.IO) { presetStore.load() }
-            luts = withContext(Dispatchers.IO) { com.vknxworks.lumenctrl.data.Luts.list() }
+            readable { userPresets = withContext(Dispatchers.IO) { presetStore.load() } }
+            readable { luts = withContext(Dispatchers.IO) { com.vknxworks.lumenctrl.data.Luts.list() } }
+        }
+    }
+
+    /** Changes the saved presets; the list on the screen follows when that worked. */
+    private fun changePresets(done: String? = null, f: (List<com.vknxworks.lumenctrl.model.UserPreset>) -> List<com.vknxworks.lumenctrl.model.UserPreset>) {
+        saving {
+            userPresets = withContext(Dispatchers.IO) { presetStore.change(f) }
+            done?.let { message = it }
         }
     }
 
@@ -358,28 +368,18 @@ class LumenViewModel(app: Application) : AndroidViewModel(app), com.vknxworks.lu
     fun saveUserPreset(name: String) {
         val p = params
         val preset = com.vknxworks.lumenctrl.model.UserPreset.from(UUID.randomUUID().toString(), name.trim().ifBlank { tr(R.string.my_preset) }.take(40), p)
-        userPresets = userPresets + preset
-        val list = userPresets
-        viewModelScope.launch {
-            runCatching { withContext(Dispatchers.IO) { presetStore.save(list) } }
-                .onSuccess { message = tr(R.string.saved_preset_x, preset.name) }
-                .onFailure { message = tr(R.string.couldnt_save_the_preset_x, it.message) }
-        }
+        changePresets(tr(R.string.saved_preset_x, preset.name)) { it + preset }
         // The open photo now wears exactly this preset.
         edit(tr(R.string.preset_x, preset.name)) { it.copy(preset = preset.key, presetAmount = 1f) }
     }
 
     fun renameUserPreset(id: String, name: String) {
-        userPresets = userPresets.map { if (it.id == id) it.copy(name = name.trim().ifBlank { it.name }.take(40)) else it }
-        val list = userPresets
-        viewModelScope.launch { runCatching { withContext(Dispatchers.IO) { presetStore.save(list) } } }
+        changePresets { all -> all.map { if (it.id == id) it.copy(name = name.trim().ifBlank { it.name }.take(40)) else it } }
     }
 
     /** Deletes a preset. Photos that used it keep their look; only the preset's name disappears from them. */
     fun deleteUserPreset(id: String) {
-        userPresets = userPresets.filter { it.id != id }
-        val list = userPresets
-        viewModelScope.launch { runCatching { withContext(Dispatchers.IO) { presetStore.save(list) } } }
+        changePresets { all -> all.filter { it.id != id } }
     }
 
     fun userPresetFor(key: String?): com.vknxworks.lumenctrl.model.UserPreset? =
@@ -417,7 +417,8 @@ class LumenViewModel(app: Application) : AndroidViewModel(app), com.vknxworks.lu
                 if (openPhoto != null) setLut(info.id)
                 message = tr(R.string.imported_lut_x, info.name)
             }.onFailure {
-                message = if (it is com.vknxworks.lumenctrl.model.CubeLut.Invalid) tr(R.string.not_a_usable_3d_lut_x, it.message)
+                if (it is UnreadableException) cantRead(it) { importLut(uri) }
+                else message = if (it is com.vknxworks.lumenctrl.model.CubeLut.Invalid) tr(R.string.not_a_usable_3d_lut_x, it.message)
                 else tr(R.string.couldnt_import_the_lut_x, it.message)
             }
             busy = null
@@ -682,7 +683,9 @@ class LumenViewModel(app: Application) : AndroidViewModel(app), com.vknxworks.lu
     fun refresh() {
         viewModelScope.launch {
             allPhotos = catalog.photos()
-            albums = catalog.albums()
+            readable { albums = catalog.albums() }
+            val lost = allPhotos.count { it.metaUnreadable }
+            if (lost > 0 && told.add("meta")) message = tr(R.string.cant_read_facts_of_x, lost)
             val present = allPhotos.mapTo(HashSet()) { it.id }
             selection = selection.filter { it in present }.toSet()
         }
@@ -725,9 +728,60 @@ class LumenViewModel(app: Application) : AndroidViewModel(app), com.vknxworks.lu
 
     /** Work that writes to the library. A save that fails is said; what was saved before is still there. */
     private fun saving(work: suspend CoroutineScope.() -> Unit): Job = viewModelScope.launch {
-        try { work() } catch (e: IOException) {
+        try { work() } catch (e: UnreadableException) {
+            busy = null
+            cantRead(e) { saving(work) }
+        } catch (e: IOException) {
             busy = null
             message = tr(R.string.couldnt_save)
+        }
+    }
+
+    // ---- What is there but can't be read ----
+
+    /** What the user is asked about; [again] does what was being done once more. */
+    class Unreadable(val what: String, val files: List<File>, val again: () -> Unit)
+
+    /** Something can't be read: nothing was done with it. Asks to try again or to start over. */
+    var unreadable by mutableStateOf<Unreadable?>(null); private set
+
+    private fun cantRead(e: UnreadableException, again: () -> Unit) {
+        val name = e.files.first().name
+        val photo = allPhotos.firstOrNull { name.startsWith(it.id + ".") }?.meta?.name ?: tr(R.string.photo)
+        val what = when {
+            e.files.size > 1 -> tr(R.string.unreadable_several, e.files.size)
+            name == "presets.json" -> tr(R.string.unreadable_presets)
+            name == "luts.json" -> tr(R.string.unreadable_luts)
+            name == "albums.json" -> tr(R.string.unreadable_albums)
+            name.endsWith(".versions.json") -> tr(R.string.unreadable_versions, photo)
+            name.endsWith(".meta.json") -> tr(R.string.unreadable_facts)
+            else -> tr(R.string.unreadable_edit, photo)
+        }
+        unreadable = Unreadable(what, e.files, again)
+        refresh()
+    }
+
+    fun tryReadingAgain() { val u = unreadable ?: return; unreadable = null; u.again() }
+
+    /** The user's own choice: what can't be read is set aside, and a new start is made. */
+    fun startOver() {
+        val u = unreadable ?: return
+        unreadable = null
+        saving {
+            catalog.startOver(u.files)
+            u.again()
+        }
+    }
+
+    fun leaveUnreadable() { unreadable = null }
+
+    /** Lists that couldn't be read are said once; the screen keeps what it had. */
+    private val told = HashSet<String>()
+    private suspend fun readable(read: suspend () -> Unit) {
+        try { read() } catch (e: UnreadableException) {
+            val name = e.files.first().name
+            // One question at a time; the next one comes at the next look.
+            if (unreadable == null && told.add(name)) cantRead(e) { told -= name; refresh(); loadLooks() }
         }
     }
 
@@ -768,14 +822,18 @@ class LumenViewModel(app: Application) : AndroidViewModel(app), com.vknxworks.lu
         val ids = selection
         saving {
             busy = tr(R.string.pasting_settings)
+            val unreadable = ArrayList<File>()
             allPhotos.filter { it.id in ids }.forEach { p ->
-                val merged = catalog.loadParams(p).pasteAdjustmentsFrom(c)
-                catalog.saveParams(p, merged)
-                renderThumb(p, merged)
+                try {
+                    val merged = catalog.loadParams(p).pasteAdjustmentsFrom(c)
+                    catalog.saveParams(p, merged)
+                    renderThumb(p, merged)
+                } catch (e: UnreadableException) { unreadable += e.files }
             }
             busy = null
             thumbVersion++
             refresh()
+            if (unreadable.isNotEmpty()) throw UnreadableException(unreadable)
             message = tr(R.string.pasted_settings_to_x_photo_s, ids.size)
         }
     }
@@ -794,6 +852,9 @@ class LumenViewModel(app: Application) : AndroidViewModel(app), com.vknxworks.lu
                     val outDir = File(app.cacheDir, if (share) "share" else "export")
                     if (share) outDir.deleteRecursively()
                     val uris = mutableListOf<Uri>()
+                    // Never exported as if there were no edit. Looked at first, so nothing is exported twice after "Try again".
+                    val unreadable = ids.flatMap { id -> try { catalog.loadParams(catalog.photo(id)); emptyList() } catch (e: UnreadableException) { e.files } }
+                    if (unreadable.isNotEmpty()) throw UnreadableException(unreadable)
                     ids.forEachIndexed { i, id ->
                         val p = catalog.photo(id)
                         val params = catalog.loadParams(p)
@@ -811,7 +872,7 @@ class LumenViewModel(app: Application) : AndroidViewModel(app), com.vknxworks.lu
                 }
             }.onSuccess { uris ->
                 if (share) shareRequest = uris else message = tr(R.string.saved_x_to_pictures_lumen, ids.size)
-            }.onFailure { message = tr(R.string.export_failed_x, it.message) }
+            }.onFailure { if (it is UnreadableException) cantRead(it) { exportPhotos(allIds, options, share) } else message = tr(R.string.export_failed_x, it.message) }
             busy = null
         }
     }
@@ -910,11 +971,10 @@ class LumenViewModel(app: Application) : AndroidViewModel(app), com.vknxworks.lu
         screen = Screen.EDITOR
         openJob = viewModelScope.launch {
             saveJob?.join()
-            val loaded = catalog.loadParams(photo)
+            val loaded = loadEdit(photo) ?: return@launch
             params = loaded
             committed = loaded
             undoStack.clear(); redoStack.clear(); updateHistory()
-            versions = catalog.versions(photo)
             aiMasks = catalog.loadAiMasks(photo)
             loadedFor = photo.id
             sourceGain = withContext(Dispatchers.IO) { Hdr.readSourceGain(photo.original) }
@@ -938,6 +998,39 @@ class LumenViewModel(app: Application) : AndroidViewModel(app), com.vknxworks.lu
             appliedRemovals = loaded.removals
             preview = base?.let { withContext(Dispatchers.Default) { Removals.apply(it, photo.original, loaded.removals, recycleInput = false) } }
         }
+    }
+
+    /**
+     * The edit and the saved versions of a photo that is being opened. When the edit is there but can't be read, the editor
+     * closes again (it would show "no edits") and the user is asked. Versions that can't be read are asked about when used.
+     */
+    private suspend fun loadEdit(photo: Catalog.Photo): EditParams? {
+        versions = emptyList()
+        versionsUnreadable = false
+        try { versions = catalog.versions(photo) } catch (_: UnreadableException) { versionsUnreadable = true }
+        val loaded = try { catalog.loadParams(photo) } catch (e: UnreadableException) {
+            openPhoto = null
+            screen = Screen.LIBRARY
+            cantRead(e) { open(photo) }
+            return null
+        }
+        saved = loaded
+        touched = false
+        return loaded
+    }
+
+    /** What is saved of the open photo's edit. */
+    private var saved: EditParams? = null
+    /** Something of the open photo was saved since it was opened. */
+    private var touched = false
+    private val saveLock = kotlinx.coroutines.sync.Mutex()
+
+    /** Saves [p] unless that is what's saved already. One after the other, so an older one never comes last. */
+    private suspend fun saveEdit(photo: Catalog.Photo, p: EditParams, forClosed: Boolean = false) = saveLock.withLock {
+        if (!forClosed && (loadedFor != photo.id || p == saved)) return@withLock
+        catalog.saveParams(photo, p)
+        if (loadedFor == photo.id) saved = p
+        touched = true
     }
 
     // ---- Object removal ----
@@ -1019,9 +1112,6 @@ class LumenViewModel(app: Application) : AndroidViewModel(app), com.vknxworks.lu
         val ready = loadedFor == photo.id
         loadedFor = null
         val finalParams = params
-        val keepAi = (listOf(finalParams) + versions.map { it.params }).flatMap { p -> p.masks.map { it.id } }.toSet()
-        val keepRemovals = (listOf(finalParams) + versions.map { it.params }).flatMap { p -> p.removals.map { it.id } }.toSet()
-        val keepMusic = (listOf(finalParams) + versions.map { it.params }).mapNotNull { it.video.musicId }.toSet()
         openPhoto = null
         preview = null
         basePreview = null
@@ -1035,13 +1125,13 @@ class LumenViewModel(app: Application) : AndroidViewModel(app), com.vknxworks.lu
         hdrPreview = null
         screen = Screen.LIBRARY
         if (!ready) return
+        // Opened and closed without a change: nothing is written.
+        if (!touched && finalParams == saved) return
         val before = saveJob
         val save = saving {
             before?.join()
-            catalog.saveParams(photo, finalParams)
-            catalog.pruneAiMasks(photo, keepAi)
-            catalog.pruneRemovals(photo, keepRemovals)
-            catalog.pruneMusic(photo, keepMusic)
+            saveEdit(photo, finalParams, forClosed = true)
+            catalog.prune(photo)
         }
         saveJob = save
         viewModelScope.launch {
@@ -1064,11 +1154,10 @@ class LumenViewModel(app: Application) : AndroidViewModel(app), com.vknxworks.lu
         screen = Screen.VIDEO
         openJob = viewModelScope.launch {
             saveJob?.join()
-            val loaded = catalog.loadParams(photo)
+            val loaded = loadEdit(photo) ?: return@launch
             params = loaded
             committed = loaded
             undoStack.clear(); redoStack.clear(); updateHistory()
-            versions = catalog.versions(photo)
             loadedFor = photo.id
             // A still frame stands in for the photo: Auto, the WB eyedropper and crop use it.
             preview = withContext(Dispatchers.IO) { ImageLoader.decodeAny(photo, 1600, loaded.video.trimStartMs + 500) }
@@ -1147,7 +1236,7 @@ class LumenViewModel(app: Application) : AndroidViewModel(app), com.vknxworks.lu
     fun exportVideos(ids: List<String>, maxEdge: Int, share: Boolean, reel: Boolean = false) {
         val app = getApplication<Application>()
         saving {
-            if (openPhoto?.isVideo == true && loadedFor == openPhoto?.id) catalog.saveParams(openPhoto!!, params)
+            openPhoto?.takeIf { it.isVideo }?.let { saveEdit(it, params) }
             // catalog.photo reads the disk: off the main thread.
             val clips = withContext(Dispatchers.IO) { ids.map { catalog.photo(it) } }.filter { it.isVideo }.map { clipFor(it, catalog.loadParams(it)) }
             if (clips.isEmpty()) return@saving
@@ -1286,7 +1375,7 @@ class LumenViewModel(app: Application) : AndroidViewModel(app), com.vknxworks.lu
         // Still loading: what's here belongs to the photo before it.
         if (loadedFor != photo.id) return
         val p = params
-        saving { catalog.saveParams(photo, p) }
+        saving { saveEdit(photo, p) }
     }
 
     fun copySettings() { clipboard = params; message = tr(R.string.settings_copied) }
@@ -1350,17 +1439,25 @@ class LumenViewModel(app: Application) : AndroidViewModel(app), com.vknxworks.lu
     fun saveVersion() {
         val photo = openPhoto ?: return
         val v = Version(tr(R.string.version_x, versions.size + 1), System.currentTimeMillis(), params)
-        versions = versions + v
-        saving { catalog.saveVersions(photo, versions) }
-        message = tr(R.string.saved_x, v.name)
+        changeVersions(photo, tr(R.string.saved_x, v.name)) { it + v }
     }
 
     fun restoreVersion(v: Version) = edit(tr(R.string.restore_x, v.name)) { v.params }
 
     fun deleteVersion(v: Version) {
         val photo = openPhoto ?: return
-        versions = versions - v
-        saving { catalog.saveVersions(photo, versions) }
+        changeVersions(photo) { it - v }
+    }
+
+    /** The saved versions are there but can't be read; [versions] is empty then. */
+    var versionsUnreadable by mutableStateOf(false); private set
+
+    private fun changeVersions(photo: Catalog.Photo, done: String? = null, f: (List<Version>) -> List<Version>) {
+        saving {
+            val list = catalog.changeVersions(photo, f)
+            if (openPhoto?.id == photo.id) { versions = list; versionsUnreadable = false; touched = true }
+            done?.let { message = it }
+        }
     }
 
     fun exportCurrent(options: ExportOptions, share: Boolean) {
@@ -1368,7 +1465,7 @@ class LumenViewModel(app: Application) : AndroidViewModel(app), com.vknxworks.lu
         // The shake egg's preview is not part of the edit: it goes, so what you see matches what is exported.
         shakeLook = null
         saving {
-            if (loadedFor == photo.id) catalog.saveParams(photo, params)
+            saveEdit(photo, params)
             exportPhotos(listOf(photo.id), options, share)
         }
     }

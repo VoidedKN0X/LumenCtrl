@@ -445,7 +445,6 @@
     <!-- Your presets and LUTs -->
     <string name="my_preset">Mon préréglage</string>
     <string name="saved_preset_x">Préréglage « %1$s » enregistré</string>
-    <string name="couldnt_save_the_preset_x">Impossible d\'enregistrer le préréglage : %1$s</string>
     <string name="couldnt_save">L\'enregistrement a échoué. Ce qui était déjà enregistré est toujours là.</string>
     <string name="your_presets">Vos préréglages</string>
     <string name="save_current_look">Enregistrer le style actuel</string>
@@ -664,4 +663,20 @@
     <string name="export_library_plain_body">Le fichier sera un ZIP ordinaire : toute personne qui l\'obtient peut voir toutes vos photos et vidéos et où elles ont été prises. Ne le faites que si vous devez l\'ouvrir avec un autre programme.</string>
     <string name="import_library_password_body">Ce fichier de bibliothèque est protégé. Saisissez le mot de passe utilisé lors de l\'exportation.</string>
     <string name="protect_open">Ouvrir</string>
+    <string name="unreadable_title">Lecture impossible</string>
+    <string name="unreadable_text">LumenCtrl ne peut pas lire %1$s. Tout est encore là : rien n\'a été supprimé ni remplacé. Réessayez, ou redémarrez le téléphone si cela continue.</string>
+    <string name="start_over">Recommencer</string>
+    <string name="start_over_q">Recommencer sans cela ?</string>
+    <string name="start_over_text">LumenCtrl continue sans %1$s. Ce qui ne peut pas être lu est mis de côté, pas supprimé. Si cela redevient lisible, cela revient tout seul : une retouche revient comme version enregistrée.</string>
+    <string name="try_again">Réessayer</string>
+    <string name="unreadable_several">les données de %1$d photos</string>
+    <string name="unreadable_presets">vos préréglages</string>
+    <string name="unreadable_luts">votre liste de LUT</string>
+    <string name="unreadable_albums">vos albums</string>
+    <string name="unreadable_versions">les versions enregistrées de %1$s</string>
+    <string name="unreadable_facts">le nom, la note et les albums de cette photo</string>
+    <string name="unreadable_edit">la retouche de %1$s</string>
+    <string name="versions_unreadable">Les versions enregistrées ne peuvent pas être lues pour le moment. Elles sont encore là.</string>
+    <string name="cant_read_facts_of_x">Le nom, la note et les albums de %1$d photo(s) ne peuvent pas être lus. Ils sont encore là et ne seront pas remplacés.</string>
+    <string name="edit_from_before">Retouche précédente</string>
 </resources>

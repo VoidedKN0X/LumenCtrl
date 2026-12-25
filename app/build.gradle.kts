@@ -16,6 +16,7 @@ val releaseSigningComplete: Boolean = releaseKeystorePath != null &&
 val unsignedRelease: Boolean = System.getenv("UNSIGNED_RELEASE") == "true"
 
 android {
+    testOptions { unitTests.isReturnDefaultValues = true }
     namespace = "com.vknxworks.lumenctrl"
     compileSdk = 37
 
@@ -24,8 +25,8 @@ android {
         minSdk = 35
         targetSdk = 36
         // Bump both to publish a new release (see CHANGELOG.md).
-        versionCode = 27
-        versionName = "0.13.4"
+        versionCode = 28
+        versionName = "0.13.5"
         // 64-bit ARM phones only (arm64-v8a), like every Ctrl app.
         ndk { abiFilters += listOf("arm64-v8a") }
     }
@@ -117,4 +118,5 @@ dependencies {
 
     // Unit tests only (plain JVM, never in the APK).
     testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20240303")
 }

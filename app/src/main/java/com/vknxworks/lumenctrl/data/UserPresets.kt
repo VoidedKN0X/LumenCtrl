@@ -11,13 +11,13 @@ import java.io.File
 class UserPresets(filesDir: File) {
     val file = File(filesDir, "presets.json")
 
-    fun load(): List<UserPreset> = if (!file.exists()) emptyList() else runCatching { parse(file.readText()) }.getOrDefault(emptyList())
+    private val stored = StoredList(file, { it.id }, ::parse, ::toJson)
 
-    fun save(list: List<UserPreset>) {
-        val tmp = File(file.path + ".tmp")
-        tmp.writeText(toJson(list))
-        tmp.takePlaceOf(file)
-    }
+    /** Throws [UnreadableException] when they are there but can't be read. */
+    fun load(): List<UserPreset> = stored.read()
+
+    /** Changes what is saved, and returns the new list. */
+    fun change(f: (List<UserPreset>) -> List<UserPreset>): List<UserPreset> = stored.change(f)
 
     companion object {
         private val ID = Regex("^[a-f0-9-]{8,40}$")

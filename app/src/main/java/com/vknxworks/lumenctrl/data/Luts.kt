@@ -37,34 +37,41 @@ object Luts {
 
     private fun indexFile() = dir?.let { File(it, "luts.json") }
 
-    fun list(): List<LutInfo> = synchronized(lock) {
-        val f = indexFile() ?: return emptyList()
-        if (!f.exists()) return emptyList()
-        runCatching {
-            val a = JSONArray(f.readText())
-            (0 until a.length()).mapNotNull { i ->
-                val o = a.getJSONObject(i)
-                val id = o.getString("id")
-                if (!isValidId(id)) null else LutInfo(id, o.optString("name").ifBlank { "LUT" }.take(60), o.optInt("size"))
-            }
-        }.getOrDefault(emptyList())
+    private fun stored() = indexFile()?.let { StoredList(it, LutInfo::id, ::parseIndex, ::indexJson) }
+
+    /** Throws [UnreadableException] when the list is there but can't be read. */
+    fun list(): List<LutInfo> = synchronized(lock) { stored()?.read().orEmpty() }
+
+    /** For a library export: when the list can't be read, the tables themselves, without their names. */
+    fun listForExport(): List<LutInfo> = try { list() } catch (_: UnreadableException) {
+        dir?.listFiles().orEmpty().filter { it.name.endsWith(".lut") && isValidId(it.name.removeSuffix(".lut")) }
+            .map { LutInfo(it.name.removeSuffix(".lut"), "LUT", 0) }
     }
 
-    private fun writeIndex(list: List<LutInfo>) {
-        val f = indexFile() ?: return
+    private fun parseIndex(text: String): List<LutInfo> {
+        val a = JSONArray(text)
+        return (0 until a.length()).mapNotNull { i ->
+            val o = a.getJSONObject(i)
+            val id = o.getString("id")
+            if (!isValidId(id)) null else LutInfo(id, o.optString("name").ifBlank { "LUT" }.take(60), o.optInt("size"))
+        }
+    }
+
+    private fun indexJson(list: List<LutInfo>): String {
         val a = JSONArray()
         list.forEach { a.put(JSONObject().put("id", it.id).put("name", it.name).put("size", it.size)) }
-        val tmp = File(f.path + ".tmp")
-        tmp.writeText(a.toString())
-        tmp.takePlaceOf(f)
+        return a.toString()
     }
+
+    private fun changeIndex(f: (List<LutInfo>) -> List<LutInfo>) { stored()?.change(f) }
 
     /** Stores a parsed LUT under [name] and returns it. Call off the main thread. */
     fun add(lut: CubeLut, name: String): LutInfo = synchronized(lock) {
         val d = dir ?: error("LUT storage not ready")
         val info = LutInfo(UUID.randomUUID().toString(), name.trim().ifBlank { "LUT" }.take(60), lut.size)
+        list() // can't be read: nothing is added
         write(File(d, "${info.id}.lut"), lut)
-        writeIndex(list() + info)
+        changeIndex { it + info }
         cache[info.id] = lut
         info
     }
@@ -75,20 +82,20 @@ object Luts {
         if (!isValidId(info.id) || list().any { it.id == info.id }) return false
         val lut = runCatching { read(file) }.getOrNull() ?: return false
         write(File(d, "${info.id}.lut"), lut)
-        writeIndex(list() + info.copy(name = info.name.take(60)))
+        changeIndex { it + info.copy(name = info.name.take(60)) }
         true
     }
 
     fun rename(id: String, name: String) {
         synchronized(lock) {
-            writeIndex(list().map { if (it.id == id) it.copy(name = name.trim().ifBlank { it.name }.take(60)) else it })
+            changeIndex { all -> all.map { if (it.id == id) it.copy(name = name.trim().ifBlank { it.name }.take(60)) else it } }
         }
     }
 
     fun delete(id: String) {
         if (!isValidId(id)) return
         synchronized(lock) {
-            writeIndex(list().filter { it.id != id })
+            changeIndex { all -> all.filter { it.id != id } }
             dir?.let { File(it, "$id.lut").delete() }
             cache.remove(id)
         }

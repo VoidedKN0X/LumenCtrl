@@ -39,7 +39,8 @@ fun VersionsSheet(vm: LumenViewModel, onDismiss: () -> Unit) {
     CtrlSheet(tr(R.string.versions), onDismiss) {
         Text(tr(R.string.save_snapshots_of_this_edit_and), color = c.muted)
         CtrlButton(tr(R.string.save_current_as_version), onClick = vm::saveVersion, icon = Icons.Outlined.Add, style = CtrlButtonStyle.Accent)
-        if (vm.versions.isEmpty()) MonoLabel(tr(R.string.no_saved_versions_yet))
+        if (vm.versionsUnreadable) Text(tr(R.string.versions_unreadable), color = c.muted)
+        else if (vm.versions.isEmpty()) MonoLabel(tr(R.string.no_saved_versions_yet))
         LazyColumn(Modifier.heightIn(max = 360.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             itemsIndexed(vm.versions) { _, v ->
                 Surface(shape = CardShape, color = c.surface, onClick = { vm.restoreVersion(v); onDismiss() }) {

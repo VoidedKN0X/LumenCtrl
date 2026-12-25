@@ -442,7 +442,6 @@
     <string name="cant_open_this_file_for_editing">Kan dit bestand niet openen om te bewerken</string>
     <string name="my_preset">Mijn preset</string>
     <string name="saved_preset_x">Preset \"%1$s\" bewaard</string>
-    <string name="couldnt_save_the_preset_x">Kan de preset niet bewaren: %1$s</string>
     <string name="couldnt_save">Dit bewaren is niet gelukt. Wat al bewaard was, is er nog.</string>
     <string name="your_presets">Je presets</string>
     <string name="save_current_look">Huidige look bewaren</string>
@@ -654,4 +653,20 @@
     <string name="export_library_plain_body">Het bestand wordt een gewone ZIP: iedereen die het krijgt, kan al je foto\'s en video\'s zien en waar ze genomen zijn. Doe dit alleen als je het met een ander programma moet openen.</string>
     <string name="import_library_password_body">Dit bibliotheekbestand is beveiligd. Typ het wachtwoord waarmee het geëxporteerd is.</string>
     <string name="protect_open">Openen</string>
+    <string name="unreadable_title">Niet te lezen</string>
+    <string name="unreadable_text">LumenCtrl kan %1$s niet lezen. Alles is er nog: er is niets verwijderd of overschreven. Probeer het opnieuw, of start de telefoon opnieuw op als dit blijft gebeuren.</string>
+    <string name="start_over">Opnieuw beginnen</string>
+    <string name="start_over_q">Zonder dit opnieuw beginnen?</string>
+    <string name="start_over_text">LumenCtrl gaat verder zonder %1$s. Wat niet te lezen is, wordt opzijgezet en niet verwijderd. Is het later weer te lezen, dan komt het vanzelf terug: een bewerking komt terug als bewaarde versie.</string>
+    <string name="try_again">Opnieuw proberen</string>
+    <string name="unreadable_several">de gegevens van %1$d foto\'s</string>
+    <string name="unreadable_presets">je voorinstellingen</string>
+    <string name="unreadable_luts">je lijst met LUT\'s</string>
+    <string name="unreadable_albums">je albums</string>
+    <string name="unreadable_versions">de bewaarde versies van %1$s</string>
+    <string name="unreadable_facts">de naam, beoordeling en albums van deze foto</string>
+    <string name="unreadable_edit">de bewerking van %1$s</string>
+    <string name="versions_unreadable">De bewaarde versies zijn nu niet te lezen. Ze zijn er nog.</string>
+    <string name="cant_read_facts_of_x">De naam, beoordeling en albums van %1$d foto(\'s) zijn niet te lezen. Ze zijn er nog en worden niet overschreven.</string>
+    <string name="edit_from_before">Bewerking van eerder</string>
 </resources>

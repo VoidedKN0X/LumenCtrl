@@ -79,6 +79,7 @@ data class Version(val name: String, val createdAt: Long, val params: EditParams
  *   <id>.meta.json     PhotoMeta
  *   <id>.versions.json saved versions
  *   <id>_thumb.jpg     rendered thumbnail of the edit
+ *   <any of these>.unreadable-<time>  set aside by "Start over", see [setAside]
  * Plus albums.json for the album list.
  */
 class Catalog(private val context: Context) {
@@ -99,6 +100,8 @@ class Catalog(private val context: Context) {
         val thumb: File,
         val edited: Boolean,
         val meta: PhotoMeta,
+        /** Its name, rating and albums are there but can't be read; [meta] is a stand-in that is never saved. */
+        val metaUnreadable: Boolean = false,
     ) {
         /** Taken date when known, else import date (for sorting). */
         val sortTime: Long get() = meta.takenAt ?: meta.importedAt
@@ -131,10 +134,11 @@ class Catalog(private val context: Context) {
         }
         val meta = known
             ?: PhotoMeta(name = tr(R.string.photo), importedAt = img.lastModified(), bytes = img.length())
-        return Photo(id, img, sidecar, File(dir, "${id}_thumb.jpg"), sidecar.exists(), meta)
+        return Photo(id, img, sidecar, File(dir, "${id}_thumb.jpg"), sidecar.exists(), meta, metaUnreadable = known == null && metaFile(id).exists())
     }
 
     suspend fun photos(): List<Photo> = withContext(Dispatchers.IO) {
+        dir.listFiles { f -> isAside(f.name) && f.name.contains(".meta.json") }?.forEach { bringBackMeta(it) }
         dir.listFiles { f -> f.name.endsWith(".img") || f.name.endsWith(".vid") }.orEmpty().map { photo(it.nameWithoutExtension) }
             .onEach { p -> if (!p.edited && p.thumb.exists()) p.thumb.delete() } // stale: edit was reset while the app was killed
             .also { list ->
@@ -253,66 +257,112 @@ class Catalog(private val context: Context) {
         synchronized(metaLock) {
             // Forgotten first, so a write that fails part-way can never leave an entry that differs from the file.
             metaCache.remove(id)
-            atomicWrite(file, meta.toJson().toString())
+            writeStored(file, meta.toJson().toString())
             // Remembered only when the new file really took the old one's place (its temporary file is gone).
             if (file.exists() && !File(file.path + ".tmp").exists()) metaCache[id] = meta
         }
     }
 
+    /** Photos whose facts can't be read are left alone; [UnreadableException] names them once the others are done. */
     suspend fun updateMeta(ids: Collection<String>, transform: (PhotoMeta) -> PhotoMeta) = withContext(Dispatchers.IO) {
-        ids.forEach { id -> writeMeta(id, transform(photo(id).meta)) }
+        val unreadable = ids.filter { id -> photo(id).let { p -> if (!p.metaUnreadable) writeMeta(id, transform(p.meta)); p.metaUnreadable } }
+        if (unreadable.isNotEmpty()) throw UnreadableException(unreadable.map(::metaFile))
     }
 
-    suspend fun loadParams(photo: Photo): EditParams = withContext(Dispatchers.IO) {
-        if (!photo.sidecar.exists()) EditParams()
-        else runCatching { EditParams.fromJson(photo.sidecar.readText()) }.getOrDefault(EditParams())
+    /** Set aside earlier and readable again: what you chose then counts where nothing was chosen since. */
+    private fun bringBackMeta(aside: File) {
+        val id = aside.name.substringBefore(".meta.json")
+        val old = runCatching { PhotoMeta.fromJson(JSONObject(aside.readText())) }.getOrNull() ?: return
+        val now = photo(id)
+        if (now.metaUnreadable || !now.original.exists()) return
+        val m = now.meta
+        val both = old.copy(rating = if (m.rating != 0) m.rating else old.rating, flag = if (m.flag != 0) m.flag else old.flag, albums = old.albums + m.albums)
+        if (runCatching { writeMeta(id, both) }.isSuccess) aside.delete()
     }
 
+    /**
+     * "Start over" for files that can't be read: they are set aside, never deleted. A photo's own facts are read from the
+     * photo again; its edit, versions, and the lists start empty.
+     */
+    suspend fun startOver(files: List<File>) = withContext(Dispatchers.IO) {
+        for (f in files) {
+            setAside(f)
+            if (f.parentFile != dir || !f.name.endsWith(".meta.json")) continue
+            val p = photo(f.name.removeSuffix(".meta.json"))
+            if (p.original.exists()) writeMeta(p.id, (if (p.isVideo) readVideoMeta(p.original, p.meta.name) else readMeta(p.original, p.meta.name)) ?: p.meta)
+        }
+    }
+
+    /** The photo's edits. Throws [UnreadableException] when there are edits that can't be read: that isn't "no edits". */
+    suspend fun loadParams(photo: Photo): EditParams = withContext(Dispatchers.IO) { readParams(photo) }
+
+    private fun readParams(photo: Photo) = readStored(photo.sidecar, EditParams(), EditParams::fromJson)
+
+    /** Never over, or instead of, an edit that can't be read. */
     suspend fun saveParams(photo: Photo, params: EditParams) = withContext(Dispatchers.IO) {
-        if (params.isDefault()) photo.sidecar.delete() else atomicWrite(photo.sidecar, params.toJson())
+        readParams(photo)
+        if (params.isDefault()) photo.sidecar.delete() else writeStored(photo.sidecar, params.toJson())
+        Unit
     }
 
-    suspend fun versions(photo: Photo): List<Version> = withContext(Dispatchers.IO) {
-        val f = versionsFile(photo.id)
-        if (!f.exists()) return@withContext emptyList()
-        runCatching {
-            val a = JSONArray(f.readText())
+    private fun versionList(photo: Photo) = StoredList(
+        versionsFile(photo.id), { v: Version -> v.createdAt to v.name },
+        parse = { text ->
+            val a = JSONArray(text)
             (0 until a.length()).map {
                 val o = a.getJSONObject(it)
                 Version(o.getString("name"), o.getLong("createdAt"), EditParams.fromJson(o.getJSONObject("params").toString()))
             }
-        }.getOrDefault(emptyList())
+        },
+        write = { list ->
+            val a = JSONArray()
+            list.forEach { a.put(JSONObject().put("name", it.name).put("createdAt", it.createdAt).put("params", JSONObject(it.params.toJson()))) }
+            a.toString()
+        },
+    )
+
+    /**
+     * The saved versions. An edit that was set aside and can be read again comes back as one of them. Throws
+     * [UnreadableException] when they are there but can't be read.
+     */
+    suspend fun versions(photo: Photo): List<Version> = withContext(Dispatchers.IO) {
+        val stored = versionList(photo)
+        for (aside in asidesOf(photo.sidecar)) {
+            val old = runCatching { EditParams.fromJson(aside.readText()) }.getOrNull() ?: continue
+            val v = Version(tr(R.string.edit_from_before), aside.lastModified(), old)
+            stored.change { list -> if (list.any { it.params == old }) list else list + v }
+            aside.delete()
+        }
+        stored.read()
     }
 
-    suspend fun saveVersions(photo: Photo, list: List<Version>) = withContext(Dispatchers.IO) {
-        val a = JSONArray()
-        list.forEach { a.put(JSONObject().put("name", it.name).put("createdAt", it.createdAt).put("params", JSONObject(it.params.toJson()))) }
-        atomicWrite(versionsFile(photo.id), a.toString())
-    }
+    /** Changes what is saved, and returns the new list. */
+    suspend fun changeVersions(photo: Photo, f: (List<Version>) -> List<Version>): List<Version> = withContext(Dispatchers.IO) { versionList(photo).change(f) }
 
     // ---- Albums ----
 
-    suspend fun albums(): List<Album> = withContext(Dispatchers.IO) {
-        if (!albumsFile.exists()) return@withContext emptyList()
-        runCatching {
-            val a = JSONArray(albumsFile.readText())
+    private val albumList = StoredList(
+        albumsFile, Album::id,
+        parse = { text ->
+            val a = JSONArray(text)
             (0 until a.length()).map { a.getJSONObject(it).let { o -> Album(o.getString("id"), o.getString("name")) } }
-        }.getOrDefault(emptyList())
-    }
+        },
+        write = { list -> JSONArray().apply { list.forEach { put(JSONObject().put("id", it.id).put("name", it.name)) } }.toString() },
+    )
 
-    private fun writeAlbums(list: List<Album>) =
-        atomicWrite(albumsFile, JSONArray().apply { list.forEach { put(JSONObject().put("id", it.id).put("name", it.name)) } }.toString())
+    /** Throws [UnreadableException] when they are there but can't be read. */
+    suspend fun albums(): List<Album> = withContext(Dispatchers.IO) { albumList.read() }
 
     suspend fun createAlbum(name: String): Album = withContext(Dispatchers.IO) {
-        Album(UUID.randomUUID().toString(), name.trim().ifBlank { tr(R.string.album) }).also { writeAlbums(albums() + it) }
+        Album(UUID.randomUUID().toString(), name.trim().ifBlank { tr(R.string.album) }).also { a -> albumList.change { it + a } }
     }
 
     suspend fun renameAlbum(id: String, name: String) = withContext(Dispatchers.IO) {
-        writeAlbums(albums().map { if (it.id == id) it.copy(name = name.trim().ifBlank { it.name }) else it })
+        albumList.change { all -> all.map { if (it.id == id) it.copy(name = name.trim().ifBlank { it.name }) else it } }
     }
 
     suspend fun deleteAlbum(id: String) = withContext(Dispatchers.IO) {
-        writeAlbums(albums().filter { it.id != id })
+        albumList.change { all -> all.filter { it.id != id } }
         photos().filter { id in it.meta.albums }.forEach { p -> writeMeta(p.id, p.meta.copy(albums = p.meta.albums - id)) }
     }
 
@@ -321,6 +371,7 @@ class Catalog(private val context: Context) {
             photo.original, photo.sidecar, photo.thumb, metaFile(photo.id), versionsFile(photo.id),
             com.vknxworks.lumenctrl.edit.Denoiser.fileFor(photo.original),
         ).forEach { it.delete() }
+        dir.listFiles { f -> isAside(f.name) && f.name.startsWith("${photo.id}.") }?.forEach { it.delete() }
         aiFiles(photo.id).forEach { it.delete() }
         removalFiles(photo.id).forEach { it.delete() }
         musicFiles(photo.id).forEach { it.delete() }
@@ -346,12 +397,19 @@ class Catalog(private val context: Context) {
         }.toMap()
     }
 
-    /** Deletes AI mask images no longer used by the edit or any saved version. */
-    suspend fun pruneAiMasks(photo: Photo, keep: Set<String>) = withContext(Dispatchers.IO) {
-        aiFiles(photo.id).forEach { f ->
-            val id = f.name.removePrefix("${photo.id}.ai-").removeSuffix(".png")
-            if (id !in keep) f.delete()
-        }
+    /**
+     * Deletes AI masks, removals and music that neither the saved edit nor any saved version uses. What is used is read
+     * from the files here, and when anything of that can't be read, or was set aside, nothing is deleted.
+     */
+    suspend fun prune(photo: Photo) = withContext(Dispatchers.IO) {
+        if (dir.listFiles { f -> isAside(f.name) && f.name.startsWith("${photo.id}.") }?.isEmpty() != true) return@withContext
+        val used = try { listOf(readParams(photo)) + versionList(photo).read().map { it.params } } catch (_: UnreadableException) { return@withContext }
+        val masks = used.flatMap { p -> p.masks.map { it.id } }.toSet()
+        val removals = used.flatMap { p -> p.removals.map { it.id } }.toSet()
+        val music = used.mapNotNull { it.video.musicId }.toSet()
+        aiFiles(photo.id).forEach { f -> if (f.name.removePrefix("${photo.id}.ai-").removeSuffix(".png") !in masks) f.delete() }
+        removalFiles(photo.id).forEach { f -> if (f.name.removePrefix("${photo.id}.rm-").removeSuffix(".png") !in removals) f.delete() }
+        musicFiles(photo.id).forEach { f -> if (f.name.removePrefix("${photo.id}.music-") !in music) f.delete() }
     }
 
     /** Forgets the remembered photo facts (after the library was deleted). */
@@ -361,28 +419,9 @@ class Catalog(private val context: Context) {
 
     private fun removalFiles(photoId: String) = dir.listFiles { f -> f.name.startsWith("$photoId.rm-") && f.name.endsWith(".png") }.orEmpty().toList()
 
-    /** Deletes removal patches no longer used by the edit or any saved version. */
-    suspend fun pruneRemovals(photo: Photo, keep: Set<String>) = withContext(Dispatchers.IO) {
-        removalFiles(photo.id).forEach { f ->
-            val id = f.name.removePrefix("${photo.id}.rm-").removeSuffix(".png")
-            if (id !in keep) f.delete()
-        }
-    }
-
     // ---- Video music (<id>.music-<musicId>, see model/VideoEdit) ----
 
     private fun musicFiles(photoId: String) = dir.listFiles { f -> f.name.startsWith("$photoId.music-") && !f.name.endsWith(".part") }.orEmpty().toList()
 
-    /** Deletes music copies no longer used by the edit or any saved version. */
-    suspend fun pruneMusic(photo: Photo, keep: Set<String>) = withContext(Dispatchers.IO) {
-        musicFiles(photo.id).forEach { f -> if (f.name.removePrefix("${photo.id}.music-") !in keep) f.delete() }
-    }
-
     suspend fun storageBytes(): Long = withContext(Dispatchers.IO) { dir.listFiles().orEmpty().sumOf { it.length() } }
-
-    private fun atomicWrite(file: File, text: String) {
-        val tmp = File(file.path + ".tmp")
-        tmp.writeText(text)
-        tmp.takePlaceOf(file)
-    }
 }

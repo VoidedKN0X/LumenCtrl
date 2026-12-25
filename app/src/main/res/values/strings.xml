@@ -446,7 +446,6 @@
     <!-- Your presets and LUTs -->
     <string name="my_preset">My preset</string>
     <string name="saved_preset_x">Saved preset \"%1$s\"</string>
-    <string name="couldnt_save_the_preset_x">Couldn\'t save the preset: %1$s</string>
     <string name="couldnt_save">Couldn\'t save this. What was saved before is still there.</string>
     <string name="your_presets">Your presets</string>
     <string name="save_current_look">Save current look</string>
@@ -666,4 +665,20 @@
     <string name="export_library_plain_body">The file will be an ordinary ZIP: anyone who gets it can see all your photos, videos and where they were taken. Only do this if you need to open it with another program.</string>
     <string name="import_library_password_body">This library file is protected. Type the password it was exported with.</string>
     <string name="protect_open">Open</string>
+    <string name="unreadable_title">Can\'t be read</string>
+    <string name="unreadable_text">LumenCtrl can\'t read %1$s. Nothing was deleted or written over. Try again, or restart the phone if this keeps happening.</string>
+    <string name="start_over">Start over</string>
+    <string name="start_over_q">Start over without it?</string>
+    <string name="start_over_text">LumenCtrl goes on without %1$s. What can\'t be read is put aside, not deleted. If it can be read again later, it comes back by itself: an edit comes back as a saved version.</string>
+    <string name="try_again">Try again</string>
+    <string name="unreadable_several">the data of %1$d photos</string>
+    <string name="unreadable_presets">your presets</string>
+    <string name="unreadable_luts">your list of LUTs</string>
+    <string name="unreadable_albums">your albums</string>
+    <string name="unreadable_versions">the saved versions of %1$s</string>
+    <string name="unreadable_facts">the name, rating and albums of this photo</string>
+    <string name="unreadable_edit">the edit of %1$s</string>
+    <string name="versions_unreadable">The saved versions can\'t be read now. They are still there.</string>
+    <string name="cant_read_facts_of_x">The name, rating and albums of %1$d photo(s) can\'t be read. They are still there and won\'t be written over.</string>
+    <string name="edit_from_before">Edit from before</string>
 </resources>

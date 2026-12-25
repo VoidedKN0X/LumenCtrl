@@ -46,8 +46,10 @@ class LibraryArchive(private val context: Context) {
      * total). Call off the main thread.
      */
     fun export(uri: Uri, password: CharArray?, onProgress: (Int, Int) -> Unit) {
-        val files = libDir.listFiles().orEmpty().filter { it.isFile && LIBRARY_FILE.matches(it.name) }.sortedBy { it.name }
-        val luts = Luts.list()
+        val all = libDir.listFiles() ?: error("Can't read the library")
+        // Everything exactly as it is stored, also what can't be read now.
+        val files = all.filter { it.isFile && (LIBRARY_FILE.matches(it.name) || it.name == "albums.json") }.sortedBy { it.name }
+        val luts = Luts.listForExport()
         val presets = File(context.filesDir, "presets.json").takeIf { it.exists() }
         val total = files.size + luts.size + 2
         var done = 0
@@ -192,8 +194,8 @@ class LibraryArchive(private val context: Context) {
             albumsJson?.let { json ->
                 val incoming = runCatching { JSONArray(json) }.getOrNull() ?: return@let
                 val file = File(libDir, "albums.json")
-                val current = if (file.exists()) runCatching { JSONArray(file.readText()) }.getOrNull() else JSONArray()
-                if (current == null) return@let // can't read ours: leave it alone
+                // Can't read ours: leave it alone.
+                val current = try { readStored(file, JSONArray(), ::JSONArray) } catch (_: UnreadableException) { return@let }
                 val have = (0 until current.length()).mapNotNull { current.optJSONObject(it)?.optString("id") }.toMutableSet()
                 for (i in 0 until incoming.length()) {
                     val o = incoming.optJSONObject(i) ?: continue
@@ -212,10 +214,9 @@ class LibraryArchive(private val context: Context) {
             var presets = 0
             presetsJson?.let { json ->
                 val store = UserPresets(context.filesDir)
-                if (store.file.exists() && runCatching { UserPresets.parse(store.file.readText()) }.isFailure) return@let
-                val mine = store.load()
+                val mine = try { store.load() } catch (_: UnreadableException) { return@let }
                 val add = runCatching { UserPresets.parse(json) }.getOrDefault(emptyList()).filter { p -> mine.none { it.id == p.id } }
-                if (add.isNotEmpty()) { store.save(mine + add); presets = add.size }
+                if (add.isNotEmpty()) { store.change { it + add }; presets = add.size }
             }
 
             // LUTs: by id, from the staged tables.
@@ -227,7 +228,8 @@ class LibraryArchive(private val context: Context) {
                     val id = o.optString("id")
                     if (!Luts.isValidId(id)) continue
                     val f = ArchivePaths.childOf(lutStage, "$id.lut")
-                    if (f.exists() && Luts.restore(LutInfo(id, o.optString("name").ifBlank { "LUT" }, o.optInt("size")), f)) luts++
+                    val added = try { f.exists() && Luts.restore(LutInfo(id, o.optString("name").ifBlank { "LUT" }, o.optInt("size")), f) } catch (_: UnreadableException) { return@let }
+                    if (added) luts++
                 }
             }
             return Result(photos, albums, presets, luts)
@@ -313,7 +315,7 @@ class LibraryArchive(private val context: Context) {
          */
         val LIBRARY_FILE = Regex(
             "^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})" +
-                "(\\.img|\\.vid|\\.json|\\.meta\\.json|\\.versions\\.json|_thumb\\.jpg|\\.denoise\\.jpg" +
+                "(\\.img|\\.vid|(?:\\.meta|\\.versions)?\\.json(?:\\.unreadable-[0-9]{1,20})?|_thumb\\.jpg|\\.denoise\\.jpg" +
                 "|\\.ai-[0-9a-f-]{1,40}\\.png|\\.rm-[0-9a-f]{8}\\.png|\\.music-[0-9a-f]{8})$",
         )
     }

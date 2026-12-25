@@ -4,6 +4,18 @@ What changed in each LumenCtrl release. Every release on the [Releases page](htt
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## v0.13.5 (2026-12-25)
+
+Checked on a Samsung Galaxy S9 with made-up photos, in a build shrunk like the released one. In 0.13.4, opening and closing a photo whose edit couldn't be read deleted that edit and its AI mask. After the update to 0.13.5 all edits, masks, versions and albums were still there, and opening and closing a photo changed no file. An edit that couldn't be read stayed as it was and was back, masks included, once the file was readable again; after "Start over" it came back as a saved version. Albums and presets that couldn't be read stayed too. Only checked by automatic tests: the list of LUTs, a photo's name and rating, and the library file.
+
+### Fixed
+- **An edit that can't be read is no longer taken for "no edits" and deleted.** Up to 0.13.4 it was enough to open such a photo and close it again: the edit was gone, with its AI masks, removals and added music. The original photo was never touched. LumenCtrl now says that the edit can't be read, and lets you try again.
+- **"Start over" is your own choice, and nothing is deleted then either.** What can't be read is put aside. If it can be read again later, it comes back by itself: an edit comes back as a saved version.
+- The same for saved versions, albums, your presets, the list of LUTs, and a photo's name, rating and albums. Before, the next change wrote over them.
+- **Opening and closing a photo without a change writes nothing.**
+- A photo whose edit can't be read is no longer exported as if it had no edit.
+- **The library file now holds the names of your albums.** They were missing from it: after an import on another phone, photos were no longer in their albums. Make a new library file if you count on that.
+
 ## v0.13.4 (2026-12-24)
 
 Checked before this release was published, on a Samsung Galaxy S9 with made-up photos and test builds shrunk like the released ones: updating from 0.13.3 with an edited photo, its rating, an album and a preset; and an edit while the library folder couldn't be written. 0.13.3 closed then, this version says so, keeps what was saved, and saved the edit on leaving the editor once the folder could be written again. A refused last step of a save only has automatic tests.

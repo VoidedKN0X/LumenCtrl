@@ -445,7 +445,6 @@
     <!-- Your presets and LUTs -->
     <string name="my_preset">Mein Preset</string>
     <string name="saved_preset_x">Preset \"%1$s\" gespeichert</string>
-    <string name="couldnt_save_the_preset_x">Preset konnte nicht gespeichert werden: %1$s</string>
     <string name="couldnt_save">Das konnte nicht gespeichert werden. Was schon gespeichert war, ist noch da.</string>
     <string name="your_presets">Deine Presets</string>
     <string name="save_current_look">Aktuellen Look speichern</string>
@@ -664,4 +663,20 @@
     <string name="export_library_plain_body">Die Datei wird ein gewöhnliches ZIP: Jeder, der sie bekommt, kann alle deine Fotos und Videos sehen und wo sie aufgenommen wurden. Mach das nur, wenn du sie mit einem anderen Programm öffnen musst.</string>
     <string name="import_library_password_body">Diese Mediathekdatei ist geschützt. Gib das Passwort ein, mit dem sie exportiert wurde.</string>
     <string name="protect_open">Öffnen</string>
+    <string name="unreadable_title">Nicht lesbar</string>
+    <string name="unreadable_text">LumenCtrl kann Folgendes nicht lesen: %1$s. Es ist noch da: Nichts wurde gelöscht oder überschrieben. Versuch es noch einmal, oder starte das Telefon neu, wenn das weiter passiert.</string>
+    <string name="start_over">Neu anfangen</string>
+    <string name="start_over_q">Ohne das neu anfangen?</string>
+    <string name="start_over_text">LumenCtrl macht ohne Folgendes weiter: %1$s. Was nicht lesbar ist, wird beiseitegelegt und nicht gelöscht. Ist es später wieder lesbar, kommt es von selbst zurück: eine Bearbeitung als gespeicherte Version.</string>
+    <string name="try_again">Noch einmal versuchen</string>
+    <string name="unreadable_several">die Daten von %1$d Fotos</string>
+    <string name="unreadable_presets">deine Presets</string>
+    <string name="unreadable_luts">deine LUT-Liste</string>
+    <string name="unreadable_albums">deine Alben</string>
+    <string name="unreadable_versions">die gespeicherten Versionen von %1$s</string>
+    <string name="unreadable_facts">Name, Bewertung und Alben dieses Fotos</string>
+    <string name="unreadable_edit">die Bearbeitung von %1$s</string>
+    <string name="versions_unreadable">Die gespeicherten Versionen sind gerade nicht lesbar. Sie sind noch da.</string>
+    <string name="cant_read_facts_of_x">Name, Bewertung und Alben von %1$d Foto(s) sind nicht lesbar. Sie sind noch da und werden nicht überschrieben.</string>
+    <string name="edit_from_before">Frühere Bearbeitung</string>
 </resources>

@@ -206,6 +206,7 @@ private fun LumenApp(vm: LumenViewModel) {
     LaunchedEffect(vm.message) {
         vm.message?.let { snackbar.showSnackbar(it); vm.consumeMessage() }
     }
+    vm.unreadable?.let { com.vknxworks.lumenctrl.ui.UnreadableDialog(it.what, vm::tryReadingAgain, vm::startOver, vm::leaveUnreadable) }
     val shareTitle = stringResource(R.string.share_title)
     LaunchedEffect(vm.shareRequest) {
         val uris = vm.shareRequest ?: return@LaunchedEffect
