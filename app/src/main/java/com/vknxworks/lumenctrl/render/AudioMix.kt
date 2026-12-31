@@ -22,6 +22,24 @@ object AudioMix {
     private const val CHANNELS = 2
     private const val TIMEOUT_US = 10_000L
     private const val CHUNK = 2048
+
+    /** One AAC packet, in frames. */
+    private const val PACKET = 1024
+
+    /**
+     * Packets at the start that hold only the delay of Android's AAC encoder (2048 frames, measured; it doesn't say so,
+     * and an MP4 of MediaMuxer has no place to tell): with them the sound came 43 ms behind the picture.
+     */
+    private const val DELAY_PACKETS = 2
+
+    /** A decoder that gives nothing for this long has stopped: the sound counts as unreadable then. */
+    private const val STALLED_MS = 15_000L
+
+    /** The time of packet [n] in the export. */
+    internal fun packetUs(n: Int): Long = n.toLong() * PACKET * 1_000_000L / RATE
+
+    /** What [frames] frames of sound take, in packets. */
+    internal fun packetsFor(frames: Long): Long = (frames + PACKET - 1) / PACKET
     private const val FADE_OUT_US = 1_500_000L
     private const val FADE_IN_US = 20_000L
 
@@ -57,6 +75,7 @@ object AudioMix {
         val samples = ArrayList<Pair<ByteArray, MediaCodec.BufferInfo>>()
         var outFormat: MediaFormat? = null
         var complete = true
+        var packets = 0L
         try {
             enc.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
             enc.start()
@@ -151,15 +170,19 @@ object AudioMix {
                     }
                 }
             }
-            // End of stream.
-            java.util.Arrays.fill(pcm, 0, CHANNELS, 0)
-            feed(1, eos = true)
+            // Silence behind it, so that the sound's last part comes out of the encoder too, and the end.
+            packets = packetsFor(framesIn)
+            java.util.Arrays.fill(pcm, 0)
+            feed(DELAY_PACKETS * PACKET, eos = true)
             drain(true)
         } finally {
             runCatching { enc.stop() }
             enc.release()
         }
-        return Encoded(outFormat ?: error("AAC encoder gave no format"), samples, complete)
+        // The packets with the sound, each at its own time: without the delay at the start, and to the last frame.
+        val own = samples.drop(DELAY_PACKETS).take(packets.toInt())
+        own.forEachIndexed { n, (bytes, info) -> info.set(0, bytes.size, packetUs(n), info.flags) }
+        return Encoded(outFormat ?: error("AAC encoder gave no format"), own, complete)
     }
 
     /**
@@ -177,6 +200,7 @@ object AudioMix {
         private var inputDone = false
         private var outputDone = false
         private var first = true
+        private val raw = ex.getTrackFormat(ex.sampleTrackIndex.coerceAtLeast(0)).getString(MediaFormat.KEY_MIME) == MediaFormat.MIMETYPE_AUDIO_RAW
         private val info = MediaCodec.BufferInfo()
 
         companion object {
@@ -235,10 +259,13 @@ object AudioMix {
                 bufFrames -= keep
                 pos -= keep
             }
+            var moved = System.nanoTime()
             while (!outputDone) {
+                if (System.nanoTime() - moved > STALLED_MS * 1_000_000L) error("the sound's decoder stopped")
                 if (!inputDone) {
                     val ii = dec.dequeueInputBuffer(TIMEOUT_US)
                     if (ii >= 0) {
+                        moved = System.nanoTime()
                         val ib = dec.getInputBuffer(ii)!!
                         val size = ex.readSampleData(ib, 0)
                         val t = ex.sampleTime
@@ -246,8 +273,15 @@ object AudioMix {
                             dec.queueInputBuffer(ii, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
                             inputDone = true
                         } else {
-                            dec.queueInputBuffer(ii, 0, size, t, 0)
-                            ex.advance()
+                            var all = size
+                            var more = ex.advance()
+                            // Plain sound often stands in the file frame by frame (4 bytes): one by one through the
+                            // decoder, a short film took minutes.
+                            while (raw && more && ex.sampleTime <= endUs && ex.sampleSize <= ib.capacity() - all && ex.sampleSize > 0) {
+                                all += ex.readSampleData(ib, all).coerceAtLeast(0)
+                                more = ex.advance()
+                            }
+                            dec.queueInputBuffer(ii, 0, all, t, 0)
                         }
                     }
                 }
@@ -260,6 +294,7 @@ object AudioMix {
                     continue
                 }
                 if (oi < 0) continue
+                moved = System.nanoTime()
                 val eos = info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0
                 val ob = dec.getOutputBuffer(oi)!!
                 var added = 0
