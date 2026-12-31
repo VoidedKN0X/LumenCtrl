@@ -45,6 +45,8 @@ object AudioMix {
     /** An encoder at work, and whether it's [ENCODER]: that one can be missing or refuse, then it's the phone's choice. */
     private fun startEncoder(format: MediaFormat): Pair<MediaCodec, Boolean> {
         fun started(enc: MediaCodec) = try {
+            // One of another kind can take the format without a word and then never give anything.
+            require(enc.codecInfo.supportedTypes.any { it.equals(MediaFormat.MIMETYPE_AUDIO_AAC, ignoreCase = true) })
             enc.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
             enc.start()
             enc
@@ -56,7 +58,7 @@ object AudioMix {
             .getOrElse { started(MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_AUDIO_AAC)) to false }
     }
 
-    /** A decoder that gives nothing for this long has stopped: the sound counts as unreadable then. */
+    /** A decoder that gives nothing for this long has stopped: the sound counts as unreadable then. An encoder: the export fails. */
     private const val STALLED_MS = 15_000L
 
     /** The time of packet [n] in the export. */
@@ -107,13 +109,20 @@ object AudioMix {
             val tmp = FloatArray(CHUNK * CHANNELS)
             val info = MediaCodec.BufferInfo()
 
+            var moved = System.nanoTime()
+            fun waits() {
+                if (isCancelled()) throw InterruptedException()
+                if (System.nanoTime() - moved > STALLED_MS * 1_000_000L) error("the sound's encoder stopped")
+            }
+
             fun drain(eos: Boolean) {
                 while (true) {
                     val oi = enc.dequeueOutputBuffer(info, if (eos) TIMEOUT_US else 0)
                     when {
-                        oi == MediaCodec.INFO_TRY_AGAIN_LATER -> if (!eos) return
+                        oi == MediaCodec.INFO_TRY_AGAIN_LATER -> if (eos) waits() else return
                         oi == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> outFormat = enc.outputFormat
                         oi >= 0 -> {
+                            moved = System.nanoTime()
                             val buf = enc.getOutputBuffer(oi)!!
                             if (info.size > 0 && info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG == 0) {
                                 val bytes = ByteArray(info.size)
@@ -129,9 +138,11 @@ object AudioMix {
 
             fun feed(frames: Int, eos: Boolean) {
                 var off = 0
+                moved = System.nanoTime() // reading the sound can take a while too
                 while (true) {
                     val ii = enc.dequeueInputBuffer(TIMEOUT_US)
-                    if (ii < 0) { drain(false); continue }
+                    if (ii < 0) { drain(false); waits(); continue }
+                    moved = System.nanoTime()
                     val buf = enc.getInputBuffer(ii)!!
                     buf.clear()
                     val n = min(frames - off, buf.capacity() / (CHANNELS * 2))
