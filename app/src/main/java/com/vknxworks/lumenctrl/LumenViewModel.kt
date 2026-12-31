@@ -1351,7 +1351,10 @@ class LumenViewModel(app: Application) : AndroidViewModel(app), com.vknxworks.lu
                     }
                 }
             }.onSuccess {
-                if (share) shareRequest = uris
+                if (share) {
+                    shareRequest = uris
+                    if (audioDropped) message = tr(R.string.audio_left_out_speed_change_or).removePrefix(" · ").replaceFirstChar { it.uppercase() }
+                }
                 else message = (if (reel) tr(R.string.reel_saved_to_movies_lumen_and) else tr(R.string.saved_x_video_s_to_movies, jobs.size)) +
                     if (audioDropped) tr(R.string.audio_left_out_speed_change_or) else ""
             }.onFailure { message = tr(R.string.video_export_failed_x, it.message) }

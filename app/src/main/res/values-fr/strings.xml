@@ -59,7 +59,7 @@
     <string name="exporting_video_x_of_x">Exportation de la vidéo %1$s sur %2$s</string>
     <string name="reel_saved_to_movies_lumen_and">Montage enregistré dans Movies/Lumen et votre galerie</string>
     <string name="saved_x_video_s_to_movies">%1$s vidéo(s) enregistrée(s) dans Movies/Lumen</string>
-    <string name="audio_left_out_speed_change_or">" · son omis (vitesse modifiée ou formats mélangés)"</string>
+    <string name="audio_left_out_speed_change_or">" · une partie du son manque (autre vitesse, ou un son que ce téléphone ne peut pas lire)"</string>
     <string name="video_export_failed_x">Échec de l\'exportation vidéo : %1$s</string>
     <string name="reset_x">Réinitialiser : %1$s</string>
     <string name="settings_copied">Réglages copiés</string>

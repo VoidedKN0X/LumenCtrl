@@ -57,7 +57,7 @@
     <string name="exporting_video_x_of_x">Video %1$s van %2$s exporteren</string>
     <string name="reel_saved_to_movies_lumen_and">Reel bewaard in Movies/Lumen en in je bibliotheek</string>
     <string name="saved_x_video_s_to_movies">%1$s video(\'s) bewaard in Movies/Lumen</string>
-    <string name="audio_left_out_speed_change_or">" · geluid weggelaten (andere snelheid of gemengde formaten)"</string>
+    <string name="audio_left_out_speed_change_or">" · een deel van het geluid is weggelaten (andere snelheid, of geluid dat deze telefoon niet kan lezen)"</string>
     <string name="video_export_failed_x">Video exporteren mislukt: %1$s</string>
     <string name="reset_x">%1$s herstellen</string>
     <string name="settings_copied">Instellingen gekopieerd</string>

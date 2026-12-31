@@ -25,14 +25,23 @@ object AudioMix {
     private const val FADE_OUT_US = 1_500_000L
     private const val FADE_IN_US = 20_000L
 
-    /** An encoded AAC track: its format for the muxer and its samples (data and timing). */
-    class Encoded(val format: MediaFormat, val samples: List<Pair<ByteArray, MediaCodec.BufferInfo>>)
+    /**
+     * An encoded AAC track: its format for the muxer and its samples (data and timing). [complete] is false when a
+     * sound that belongs in it couldn't be read on this phone.
+     */
+    class Encoded(val format: MediaFormat, val samples: List<Pair<ByteArray, MediaCodec.BufferInfo>>, val complete: Boolean)
 
     /** One clip of the export: its sound span and its music. [outUs] is how long the clip lasts in the export. */
     class Part(val video: File, val edit: VideoEdit, val startUs: Long, val endUs: Long, val outUs: Long)
 
-    /** Whether any part has music whose file is here. */
-    fun hasMusic(parts: List<Part>) = parts.any { p -> p.edit.musicId?.let { VideoEdit.musicFile(p.video, it).exists() } == true }
+    /** Whether [f] has a sound track, readable or not. */
+    fun hasSound(f: File): Boolean = runCatching {
+        val ex = MediaExtractor()
+        try {
+            ex.setDataSource(f.path)
+            (0 until ex.trackCount).any { ex.getTrackFormat(it).getString(MediaFormat.KEY_MIME)?.startsWith("audio/") == true }
+        } finally { ex.release() }
+    }.getOrDefault(false)
 
     /**
      * Mixes and encodes all [parts] one after the other, with [gapUs] of silence between them (matching the video
@@ -47,6 +56,7 @@ object AudioMix {
         val enc = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_AUDIO_AAC)
         val samples = ArrayList<Pair<ByteArray, MediaCodec.BufferInfo>>()
         var outFormat: MediaFormat? = null
+        var complete = true
         try {
             enc.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
             enc.start()
@@ -100,6 +110,7 @@ object AudioMix {
                 val original = if (keepOriginal) PcmReader.open(part.video, part.startUs, part.endUs) else null
                 val musicFile = part.edit.musicId?.let { VideoEdit.musicFile(part.video, it) }?.takeIf { it.exists() }
                 val music = musicFile?.let { PcmReader.open(it, 0L, Long.MAX_VALUE) }
+                if ((keepOriginal && original == null && hasSound(part.video)) || (part.edit.musicId != null && music == null)) complete = false
                 val vol = part.edit.musicVolume
                 try {
                     var done = 0L
@@ -148,7 +159,7 @@ object AudioMix {
             runCatching { enc.stop() }
             enc.release()
         }
-        return Encoded(outFormat ?: error("AAC encoder gave no format"), samples)
+        return Encoded(outFormat ?: error("AAC encoder gave no format"), samples, complete)
     }
 
     /**
@@ -165,6 +176,7 @@ object AudioMix {
         private var pos = 0.0
         private var inputDone = false
         private var outputDone = false
+        private var first = true
         private val info = MediaCodec.BufferInfo()
 
         companion object {
@@ -262,7 +274,17 @@ object AudioMix {
                     if (info.presentationTimeUs < startUs) {
                         skip = ((startUs - info.presentationTimeUs) * rate / 1_000_000L).toInt().coerceAtMost(frames)
                     }
+                    // A sound that starts later than the picture keeps its place: silence up to it.
+                    if (first) {
+                        val late = ((info.presentationTimeUs - startUs) * rate / 1_000_000L).coerceAtLeast(0L).toInt()
+                        if (late > 0) {
+                            if (buf.size < (bufFrames + late) * 2) buf = buf.copyOf((bufFrames + late) * 2)
+                            java.util.Arrays.fill(buf, bufFrames * 2, (bufFrames + late) * 2, 0f)
+                            bufFrames += late
+                        }
+                    }
                     val usable = frames - skip
+                    if (usable > 0) first = false
                     if (usable > 0) {
                         if (buf.size < (bufFrames + usable) * 2) buf = buf.copyOf(((bufFrames + usable) * 2 * 3 / 2).coerceAtLeast(4096))
                         val sb = if (floatPcm) null else ob.slice().order(ByteOrder.nativeOrder()).asShortBuffer()

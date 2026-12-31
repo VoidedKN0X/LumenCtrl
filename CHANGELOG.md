@@ -4,6 +4,13 @@ What changed in each LumenCtrl release. Every release on the [Releases page](htt
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## v0.13.9 (2026-12-31)
+
+### Fixed
+- **An exported film keeps its exact size and has no black line at its sides.** A film of 1920 x 1080 became 1920 x 1072, with a thin black line at the left and the right.
+- **A film whose sound can't stand in an MP4 as it is, such as Vorbis or PCM, is exported with its sound.** It's encoded again then. The same goes for a reel of clips with different kinds of sound.
+- When some of the sound can't be taken along, LumenCtrl says so, also when you share the film.
+
 ## v0.13.8 (2026-12-31)
 
 Checked before this release was published, with made-up pictures, with test copies that can't use the internet, and without a crash of LumenCtrl. **On a Samsung Galaxy S9,** with copies shrunk like the released one: a picture was imported in 0.13.7 and the app lock was turned on; after the update the PIN opened LumenCtrl and the picture was still there. In Dutch with the largest text, "1080" on the export sheet was cut to "108" in 0.13.7 and is whole now. The app lock was turned off and on again, each with a restart. The library and the settings were looked at with the largest text upright, and on their side with the largest and the normal text. **On an Android emulator:** a settings file that changes nothing, in 0.13.7 and in this version. With copies that measure every page: German and French with the largest text upright, German on its side with the largest and the normal text, with the editor's tools, menus, panels and questions open. On the emulator the picture in the editor stays black; the pages around it were looked at there. **Not tried:** the camera, a video, choosing a subject with AI, and a real finger.

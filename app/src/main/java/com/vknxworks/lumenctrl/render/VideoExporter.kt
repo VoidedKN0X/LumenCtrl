@@ -22,13 +22,12 @@ import com.vknxworks.lumenctrl.model.EditParams
 import java.io.File
 import java.nio.ByteBuffer
 import kotlin.math.max
-import kotlin.math.roundToInt
 
 /**
  * Video export (Lumen's version of Lightroom's libvf exporter), all on-device:
  * MediaExtractor → MediaCodec decoder → SurfaceTexture → VideoBlit + develop
  * shader → encoder input surface → H.264 → MediaMuxer, with the original audio
- * copied (trimmed) when it can be. Several clips make a reel.
+ * copied (trimmed) when it can be, else encoded again. Several clips make a reel.
  */
 object VideoExporter {
     /** Frames per second of [clip] as it will play in the export (its speed included). */
@@ -62,34 +61,35 @@ object VideoExporter {
         val first = clips[0]
         val (fw, fh) = VideoBlit.workSize(first.uprightW, first.uprightH, maxEdge)
         val aspect = Geometry.outputAspect(first.params, fw, fh, ignoreCrop = false)
-        // Output: cropped aspect, long edge ≤ maxEdge, multiples of 16 for encoder friendliness.
-        var ow: Int; var oh: Int
-        val long = minOf(maxEdge, max(fw, fh)).toFloat()
-        if (aspect >= 1f) { ow = long.roundToInt(); oh = (long / aspect).roundToInt() } else { oh = long.roundToInt(); ow = (long * aspect).roundToInt() }
-        ow = (ow / 16).coerceAtLeast(1) * 16; oh = (oh / 16).coerceAtLeast(1) * 16
 
-        // With music, the sound is mixed and encoded first (it's short); otherwise the original audio is copied as is.
+        // The original sound is copied as it is when it can be; with music, or a sound that can't stand in an MP4 or
+        // next to that of the other clips, it's mixed and encoded first (it's short).
         val parts = clips.map { c ->
             val v = c.params.video
             val s = v.trimStartMs * 1000
             val e = v.end(c.durationMs) * 1000
             AudioMix.Part(c.file, v, s, e, ((e - s) / v.speed).toLong())
         }
-        val mixed = if (AudioMix.hasMusic(parts)) {
-            runCatching { AudioMix.render(parts, 33_333) }.getOrNull()
-        } else null
-        val audio = mixed?.format ?: audioPlan(clips)
+        val copied = if (parts.any { it.edit.musicId != null }) null else audioPlan(clips)?.takeIf { fitsMp4(it, out) }
+        val wanted = parts.any { p -> p.edit.musicId != null || (!p.edit.mute && p.edit.speed == 1f && hasAudio(p.video)) }
+        val mixed = if (copied == null && wanted) runCatching { AudioMix.render(parts, 33_333) }.getOrNull() else null
+        val audio = mixed?.format ?: copied
         val totalUs = clips.sumOf { c -> ((c.params.video.end(c.durationMs) - c.params.video.trimStartMs) * 1000 / c.params.video.speed).toLong() }.coerceAtLeast(1)
 
         // The source's own frame rate (a 60 fps clip stays 60 fps): every frame is rendered with its own time below.
         val fps = VideoRate.ofReel(clips.map { sourceFps(it) })
+        val encoder = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_VIDEO_AVC)
+        val can = runCatching { encoder.codecInfo.getCapabilitiesForType(MediaFormat.MIMETYPE_VIDEO_AVC).videoCapabilities }.getOrNull()
+        // Output: cropped aspect, long edge ≤ maxEdge.
+        val (ow, oh) = VideoFrame.size(aspect, minOf(maxEdge, max(fw, fh))) { w, h ->
+            can != null && w % can.widthAlignment == 0 && h % can.heightAlignment == 0 && can.isSizeSupported(w, h)
+        }
         val format = MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC, ow, oh).apply {
             setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface)
             setInteger(MediaFormat.KEY_BIT_RATE, VideoRate.bitRate(ow, oh, fps))
             setInteger(MediaFormat.KEY_FRAME_RATE, fps)
             setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 1)
         }
-        val encoder = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_VIDEO_AVC)
         encoder.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
         val inputSurface = encoder.createInputSurface()
         encoder.start()
@@ -161,12 +161,12 @@ object VideoExporter {
                             st.updateTexImage()
                             st.getTransformMatrix(m)
                             val src = blit.blit(oes, m, cw, ch)
-                            // Letterbox clips of a different shape into the reel frame.
+                            // Clips of a different shape stand between bars in the reel frame.
                             GL.glBindFramebuffer(GL.GL_FRAMEBUFFER, 0)
                             GL.glViewport(0, 0, ow, oh)
                             GL.glClearColor(0f, 0f, 0f, 1f)
                             GL.glClear(GL.GL_COLOR_BUFFER_BIT)
-                            val r = EditorRenderer.fitRect(ow, oh, Geometry.outputAspect(clip.params, cw, ch, false))
+                            val r = VideoFrame.place(ow, oh, Geometry.outputAspect(clip.params, cw, ch, false))
                             GL.glViewport(r.x, r.y, r.w, r.h)
                             program.draw(src, cw, ch, r.w, r.h, clip.params, DrawOptions())
                             val outPts = offsetUs + ((pts - startUs) / v.speed).toLong()
@@ -225,7 +225,8 @@ object VideoExporter {
             runCatching { if (muxState.started) muxer.stop() }; muxer.release()
             inputSurface.release()
         }
-        return audio != null || clips.all { it.params.video.mute || !hasAudio(it.file) }
+        if (mixed?.complete == false) return false
+        return clips.none { !it.params.video.mute && hasAudio(it.file) && (audio == null || it.params.video.speed != 1f) } && (audio != null || parts.none { it.edit.musicId != null })
     }
 
     private class MuxState { var videoTrack = -1; var audioTrack = -1; var started = false }
@@ -263,6 +264,19 @@ object VideoExporter {
     }.getOrNull()
 
     private fun hasAudio(f: File) = audioFormat(f) != null
+
+    /** Whether Android can put this sound into an MP4 as it is (AAC yes; Vorbis or plain PCM, for example, not). */
+    private fun fitsMp4(f: MediaFormat, beside: File): Boolean {
+        val probe = File(beside.path + ".sound")
+        return try {
+            val m = MediaMuxer(probe.path, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
+            try { m.addTrack(f); true } finally { m.release() }
+        } catch (_: Exception) {
+            false
+        } finally {
+            probe.delete()
+        }
+    }
 
     /**
      * Audio is copied only when it can be done losslessly: normal speed, nothing muted,

@@ -59,7 +59,7 @@
     <string name="exporting_video_x_of_x">Exportiere Video %1$s von %2$s</string>
     <string name="reel_saved_to_movies_lumen_and">Reel in Movies/Lumen und deiner Mediathek gespeichert</string>
     <string name="saved_x_video_s_to_movies">%1$s Video(s) in Movies/Lumen gespeichert</string>
-    <string name="audio_left_out_speed_change_or">" · Ton weggelassen (andere Geschwindigkeit oder gemischte Formate)"</string>
+    <string name="audio_left_out_speed_change_or">" · ein Teil des Tons fehlt (andere Geschwindigkeit, oder ein Ton, den dieses Smartphone nicht lesen kann)"</string>
     <string name="video_export_failed_x">Videoexport fehlgeschlagen: %1$s</string>
     <string name="reset_x">Zurücksetzen: %1$s</string>
     <string name="settings_copied">Einstellungen kopiert</string>

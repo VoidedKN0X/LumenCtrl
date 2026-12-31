@@ -60,7 +60,7 @@
     <string name="exporting_video_x_of_x">Exporting video %1$s of %2$s</string>
     <string name="reel_saved_to_movies_lumen_and">Reel saved to Movies/Lumen and your library</string>
     <string name="saved_x_video_s_to_movies">Saved %1$s video(s) to Movies/Lumen</string>
-    <string name="audio_left_out_speed_change_or">" · audio left out (speed change or mixed formats)"</string>
+    <string name="audio_left_out_speed_change_or">" · some sound was left out (another speed, or a sound this phone can\'t read)"</string>
     <string name="video_export_failed_x">Video export failed: %1$s</string>
     <string name="reset_x">Reset %1$s</string>
     <string name="settings_copied">Settings copied</string>
