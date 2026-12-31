@@ -58,7 +58,7 @@ object AudioMix {
             .getOrElse { started(MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_AUDIO_AAC)) to false }
     }
 
-    /** A decoder that gives nothing for this long has stopped: the sound counts as unreadable then. An encoder: the export fails. */
+    /** A decoder that gives nothing for this long has stopped: the sound counts as unreadable then. An encoder too: the film goes without that sound then, and LumenCtrl says so. */
     private const val STALLED_MS = 15_000L
 
     /** The time of packet [n] in the export. */
@@ -115,8 +115,10 @@ object AudioMix {
                 if (System.nanoTime() - moved > STALLED_MS * 1_000_000L) error("the sound's encoder stopped")
             }
 
+            // A quick encoder gives its last buffer already while the last sound goes in: nothing comes after it.
+            var ended = false
             fun drain(eos: Boolean) {
-                while (true) {
+                while (!ended) {
                     val oi = enc.dequeueOutputBuffer(info, if (eos) TIMEOUT_US else 0)
                     when {
                         oi == MediaCodec.INFO_TRY_AGAIN_LATER -> if (eos) waits() else return
@@ -130,7 +132,7 @@ object AudioMix {
                                 samples += bytes to MediaCodec.BufferInfo().apply { set(0, info.size, info.presentationTimeUs, info.flags) }
                             }
                             enc.releaseOutputBuffer(oi, false)
-                            if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) return
+                            if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) ended = true
                         }
                     }
                 }
