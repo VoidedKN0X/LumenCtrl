@@ -1,8 +1,13 @@
 package com.vknxworks.lumenctrl.ui.ctrl
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.style.TextOverflow
 import com.vknxworks.lumenctrl.R
 import com.vknxworks.lumenctrl.tr
@@ -459,3 +464,9 @@ fun CtrlSnackbar(data: SnackbarData) {
 /** Two more lines with large text, where a title of one line would end in dots. */
 @Composable
 internal fun textLines(normal: Int): Int = if (androidx.compose.ui.platform.LocalDensity.current.fontScale >= 1.3f) normal + 2 else normal
+
+/** The keyboard is open on a phone on its side: there is room for a page's title or for the search field under it, not for both. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun keyboardOnItsSide(): Boolean =
+    WindowInsets.isImeVisible && with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() < 480.dp }

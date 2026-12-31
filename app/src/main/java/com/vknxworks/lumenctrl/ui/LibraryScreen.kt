@@ -102,6 +102,7 @@ import com.vknxworks.lumenctrl.ui.ctrl.CtrlType
 import com.vknxworks.lumenctrl.ui.ctrl.MonoLabel
 import com.vknxworks.lumenctrl.ui.ctrl.StatusDot
 import com.vknxworks.lumenctrl.ui.ctrl.Wordmark
+import com.vknxworks.lumenctrl.ui.ctrl.keyboardOnItsSide
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -227,22 +228,25 @@ private fun Header(vm: LumenViewModel, onNewAlbum: () -> Unit, onRenameAlbum: ()
     var albumMenu by remember { mutableStateOf(false) }
     val album = vm.albums.firstOrNull { it.id == vm.albumFilter }
     Column(Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Row(Modifier.fillMaxWidth().height(44.dp), verticalAlignment = Alignment.CenterVertically) {
-            Wordmark("Lumen")
-            Spacer(Modifier.weight(1f))
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                StatusDot(c.accent)
-                MonoLabel(tr(R.string.offline), color = c.text)
+        // On its side with the keyboard open there is room for the search field alone.
+        if (!keyboardOnItsSide()) {
+            Row(Modifier.fillMaxWidth().height(44.dp), verticalAlignment = Alignment.CenterVertically) {
+                Wordmark("Lumen")
+                Spacer(Modifier.weight(1f))
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    StatusDot(c.accent)
+                    MonoLabel(tr(R.string.offline), color = c.text)
+                }
             }
-        }
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            MonoLabel(if (album != null) tr(R.string.album) else tr(R.string.library_originals_untouched))
-            Text(album?.name ?: tr(R.string.photos), style = CtrlType.display, color = c.text, maxLines = textLines(1), overflow = TextOverflow.Ellipsis)
-            val edited = vm.allPhotos.count { it.edited }
-            Text(
-                if (album != null) tr(R.string.x_photos, vm.photos.size) else tr(R.string.x_total_x_edited, vm.allPhotos.size, edited),
-                style = CtrlType.value, color = c.muted,
-            )
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                MonoLabel(if (album != null) tr(R.string.album) else tr(R.string.library_originals_untouched))
+                Text(album?.name ?: tr(R.string.photos), style = CtrlType.display, color = c.text, maxLines = textLines(1), overflow = TextOverflow.Ellipsis)
+                val edited = vm.allPhotos.count { it.edited }
+                Text(
+                    if (album != null) tr(R.string.x_photos, vm.photos.size) else tr(R.string.x_total_x_edited, vm.allPhotos.size, edited),
+                    style = CtrlType.value, color = c.muted,
+                )
+            }
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             CtrlTextField(vm.query, { vm.query = it }, tr(R.string.search_name_camera_date), Modifier.weight(1f), leading = Icons.Outlined.Search)
