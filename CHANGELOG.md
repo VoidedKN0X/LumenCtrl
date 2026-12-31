@@ -12,7 +12,7 @@ Checked before this release was published, with made-up photos and films, with b
 - **An exported film keeps its exact size and has no black line at its sides.** A film of 1920 x 1080 became 1920 x 1072, with a thin black line at the left and the right.
 - **A film with sound that can't stand in an MP4 as it is, such as Vorbis or PCM, can be exported.** Before, the export failed with "Failed to add the track to the muxer". The sound is encoded again now. The same goes for a reel of clips with different kinds of sound.
 - **Music you add starts with the picture.** In the exported film it came slightly late (0.04 seconds).
-- **An export with added music always ends.** Now and then it stayed at "Exporting video" for good: the phone was done with the sound sooner than LumenCtrl expected, and LumenCtrl went on waiting. If the phone's sound encoder really stops, the film is saved without that sound after 15 seconds, and LumenCtrl says so.
+- **An export with added music no longer waits for its sound for good.** Now and then it stayed at "Exporting video" for good: the phone was done with the sound sooner than LumenCtrl expected, and LumenCtrl went on waiting. If the phone's sound encoder really stops, the film is saved without that sound after 15 seconds, and LumenCtrl says so.
 - **With the phone on its side, what you type in the search field stays in sight.** It stood behind the keyboard. The title makes room for it while the keyboard is open.
 - When something fails and Android gives no reason, the message names the kind of fault. It ended with nothing behind the colon.
 - When some of the sound can't be taken along, LumenCtrl says so, also when you share the film.
