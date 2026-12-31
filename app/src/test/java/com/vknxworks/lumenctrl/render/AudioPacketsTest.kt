@@ -20,4 +20,17 @@ class AudioPacketsTest {
         assertEquals(2L, AudioMix.packetsFor(1025))
         assertEquals(188L, AudioMix.packetsFor(4L * 48_000))
     }
+
+    @Test
+    fun theDelayAnotherEncoderSays() {
+        assertEquals(2, AudioMix.delayPackets(null))
+        assertEquals(0, AudioMix.delayPackets(0))
+        assertEquals(2, AudioMix.delayPackets(1600))
+        assertEquals(2, AudioMix.delayPackets(2112))
+        assertEquals(1, AudioMix.delayPackets(1024))
+        assertEquals(4, AudioMix.delayPackets(4096))
+        // What can't be right counts as not said.
+        assertEquals(2, AudioMix.delayPackets(-1))
+        assertEquals(2, AudioMix.delayPackets(90_000))
+    }
 }

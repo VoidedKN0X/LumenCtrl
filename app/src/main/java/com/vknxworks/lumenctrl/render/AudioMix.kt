@@ -26,11 +26,35 @@ object AudioMix {
     /** One AAC packet, in frames. */
     private const val PACKET = 1024
 
+    /** Android's own AAC encoder: taken by name, because one of the phone's maker can have another delay. */
+    private const val ENCODER = "c2.android.aac.encoder"
+
     /**
-     * Packets at the start that hold only the delay of Android's AAC encoder (2048 frames, measured; it doesn't say so,
-     * and an MP4 of MediaMuxer has no place to tell): with them the sound came 43 ms behind the picture.
+     * Packets at the start that hold only the delay of [ENCODER] (2048 frames, measured; it doesn't say so, and an MP4
+     * of MediaMuxer has no place to tell): with them the sound came 43 ms behind the picture.
      */
     private const val DELAY_PACKETS = 2
+
+    /** Packets of silence behind the sound, so that its end comes out of the encoder too. A longer delay isn't believed. */
+    private const val TAIL_PACKETS = 4
+
+    /** The packets to leave out at the start for another encoder, which says its delay in frames ([said]) or not (null). */
+    internal fun delayPackets(said: Int?): Int =
+        if (said == null || said !in 0..TAIL_PACKETS * PACKET) DELAY_PACKETS else (said + PACKET / 2) / PACKET
+
+    /** An encoder at work, and whether it's [ENCODER]: that one can be missing or refuse, then it's the phone's choice. */
+    private fun startEncoder(format: MediaFormat): Pair<MediaCodec, Boolean> {
+        fun started(enc: MediaCodec) = try {
+            enc.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
+            enc.start()
+            enc
+        } catch (e: Exception) {
+            enc.release()
+            throw e
+        }
+        return runCatching { started(MediaCodec.createByCodecName(ENCODER)) to true }
+            .getOrElse { started(MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_AUDIO_AAC)) to false }
+    }
 
     /** A decoder that gives nothing for this long has stopped: the sound counts as unreadable then. */
     private const val STALLED_MS = 15_000L
@@ -71,14 +95,12 @@ object AudioMix {
             setInteger(MediaFormat.KEY_BIT_RATE, 192_000)
             setInteger(MediaFormat.KEY_MAX_INPUT_SIZE, CHUNK * CHANNELS * 2)
         }
-        val enc = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_AUDIO_AAC)
+        val (enc, own) = startEncoder(format)
         val samples = ArrayList<Pair<ByteArray, MediaCodec.BufferInfo>>()
         var outFormat: MediaFormat? = null
         var complete = true
         var packets = 0L
         try {
-            enc.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
-            enc.start()
             var framesIn = 0L
             val pcm = ShortArray(CHUNK * CHANNELS)
             val mix = FloatArray(CHUNK * CHANNELS)
@@ -173,16 +195,19 @@ object AudioMix {
             // Silence behind it, so that the sound's last part comes out of the encoder too, and the end.
             packets = packetsFor(framesIn)
             java.util.Arrays.fill(pcm, 0)
-            feed(DELAY_PACKETS * PACKET, eos = true)
+            repeat(TAIL_PACKETS - 1) { feed(PACKET, eos = false) }
+            feed(PACKET, eos = true)
             drain(true)
         } finally {
             runCatching { enc.stop() }
             enc.release()
         }
         // The packets with the sound, each at its own time: without the delay at the start, and to the last frame.
-        val own = samples.drop(DELAY_PACKETS).take(packets.toInt())
-        own.forEachIndexed { n, (bytes, info) -> info.set(0, bytes.size, packetUs(n), info.flags) }
-        return Encoded(outFormat ?: error("AAC encoder gave no format"), own, complete)
+        val outF = outFormat ?: error("AAC encoder gave no format")
+        val said = if (outF.containsKey(MediaFormat.KEY_ENCODER_DELAY)) runCatching { outF.getInteger(MediaFormat.KEY_ENCODER_DELAY) }.getOrNull() else null
+        val sound = samples.drop(if (own) DELAY_PACKETS else delayPackets(said)).take(packets.toInt())
+        sound.forEachIndexed { n, (bytes, info) -> info.set(0, bytes.size, packetUs(n), info.flags) }
+        return Encoded(outF, sound, complete)
     }
 
     /**
