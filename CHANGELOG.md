@@ -8,7 +8,9 @@ To publish a new version: bump `versionCode` and `versionName` in `app/build.gra
 
 ### Fixed
 - **An exported film keeps its exact size and has no black line at its sides.** A film of 1920 x 1080 became 1920 x 1072, with a thin black line at the left and the right.
-- **A film whose sound can't stand in an MP4 as it is, such as Vorbis or PCM, is exported with its sound.** It's encoded again then. The same goes for a reel of clips with different kinds of sound.
+- **A film with sound that can't stand in an MP4 as it is, such as Vorbis or PCM, can be exported.** Before, the export failed with "Failed to add the track to the muxer". The sound is encoded again now. The same goes for a reel of clips with different kinds of sound.
+- **Music you add starts with the picture.** In the exported film it came slightly late (0.04 seconds).
+- When something fails and Android gives no reason, the message names the kind of fault. It ended with nothing behind the colon.
 - When some of the sound can't be taken along, LumenCtrl says so, also when you share the film.
 
 ## v0.13.8 (2026-12-31)

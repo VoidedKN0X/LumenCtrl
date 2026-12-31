@@ -366,7 +366,7 @@ class LumenViewModel(app: Application) : AndroidViewModel(app), com.vknxworks.lu
                 }
                 message = tr(R.string.ai_denoise_done_x_s_on, (System.currentTimeMillis() - t0) / 1000)
             }.onFailure {
-                if (it !is Denoiser.Cancelled) message = tr(R.string.ai_denoise_failed_x, it.message)
+                if (it !is Denoiser.Cancelled) message = tr(R.string.ai_denoise_failed_x, why(it))
             }
             denoiseProgress = null
             denoiseModel = null
@@ -398,7 +398,7 @@ class LumenViewModel(app: Application) : AndroidViewModel(app), com.vknxworks.lu
             }.onSuccess { hdr ->
                 selection = emptySet()
                 message = if (hdr) tr(R.string.hdr_photo_added_to_your_library) else tr(R.string.merged_photo_added_hdr_needs_android)
-            }.onFailure { message = tr(R.string.hdr_merge_failed_x, it.message) }
+            }.onFailure { message = tr(R.string.hdr_merge_failed_x, why(it)) }
             busy = null
             refresh()
         }
@@ -479,7 +479,7 @@ class LumenViewModel(app: Application) : AndroidViewModel(app), com.vknxworks.lu
             }.onFailure {
                 if (it is UnreadableException) cantRead(it) { importLut(uri) }
                 else message = if (it is com.vknxworks.lumenctrl.model.CubeLut.Invalid) tr(R.string.not_a_usable_3d_lut_x, it.message)
-                else tr(R.string.couldnt_import_the_lut_x, it.message)
+                else tr(R.string.couldnt_import_the_lut_x, why(it))
             }
             busy = null
         }
@@ -524,7 +524,7 @@ class LumenViewModel(app: Application) : AndroidViewModel(app), com.vknxworks.lu
                     com.vknxworks.lumenctrl.data.ChosenFile.write(app.contentResolver, uri) { it.write(json.toByteArray()) }
                 }
             }.onSuccess { message = tr(R.string.settings_exported) }
-                .onFailure { message = tr(R.string.settings_export_failed_x, it.message) }
+                .onFailure { message = tr(R.string.settings_export_failed_x, why(it)) }
         }
     }
 
@@ -595,7 +595,7 @@ class LumenViewModel(app: Application) : AndroidViewModel(app), com.vknxworks.lu
                     // Nothing half-written stays behind; what was there before writing began does.
                     if (begun) withContext(Dispatchers.IO) { runCatching { android.provider.DocumentsContract.deleteDocument(getApplication<Application>().contentResolver, uri) } }
                     else dropDocument(uri)
-                    message = tr(R.string.library_export_failed_x, it.message)
+                    message = tr(R.string.library_export_failed_x, why(it))
                 }
             password?.fill('\u0000')
             busy = null
@@ -622,7 +622,7 @@ class LumenViewModel(app: Application) : AndroidViewModel(app), com.vknxworks.lu
                         it is com.vknxworks.lumenctrl.data.ProtectedFileException && password != null ->
                             passwordError = tr(if (it.problem == com.vknxworks.lumenctrl.data.ProtectedProblem.WRONG_PASSWORD) R.string.protect_wrong_password else R.string.protect_damaged)
                         it is com.vknxworks.lumenctrl.data.LibraryArchive.NotALibrary -> { passwordFor = null; message = tr(R.string.not_a_lumenctrl_library_file) }
-                        else -> { passwordFor = null; message = tr(R.string.couldnt_read_the_file_x, it.message) }
+                        else -> { passwordFor = null; message = tr(R.string.couldnt_read_the_file_x, why(it)) }
                     }
                     password?.fill('\u0000')
                 }
@@ -654,7 +654,7 @@ class LumenViewModel(app: Application) : AndroidViewModel(app), com.vknxworks.lu
                 message = tr(R.string.library_imported_x_x_x_x, r.photos, r.albums, r.presets, r.luts)
             }.onFailure {
                 message = if (it is com.vknxworks.lumenctrl.data.LibraryArchive.NotALibrary) tr(R.string.not_a_lumenctrl_library_file)
-                else tr(R.string.library_import_failed_x, it.message)
+                else tr(R.string.library_import_failed_x, why(it))
             }
             busy = null
             refresh()
@@ -954,7 +954,7 @@ class LumenViewModel(app: Application) : AndroidViewModel(app), com.vknxworks.lu
                 }
             }.onSuccess { uris ->
                 if (share) shareRequest = uris else message = tr(R.string.saved_x_to_pictures_lumen, ids.size)
-            }.onFailure { if (it is UnreadableException) cantRead(it) { exportPhotos(allIds, options, share) } else message = tr(R.string.export_failed_x, it.message) }
+            }.onFailure { if (it is UnreadableException) cantRead(it) { exportPhotos(allIds, options, share) } else message = tr(R.string.export_failed_x, why(it)) }
             busy = null
         }
     }
@@ -1010,7 +1010,7 @@ class LumenViewModel(app: Application) : AndroidViewModel(app), com.vknxworks.lu
                     it.copy(masks = it.masks + LocalMask(id, MaskType.AI, 0f, 0f, 0f, 0f, feather = 0.3f, ai = kind))
                 }
                 onAdded(params.masks.lastIndex)
-            }.onFailure { message = if (it is Segmenter.NothingFound) it.message else tr(R.string.ai_mask_failed_x, it.message) }
+            }.onFailure { message = if (it is Segmenter.NothingFound) it.message else tr(R.string.ai_mask_failed_x, why(it)) }
             busy = null
         }
     }
@@ -1023,7 +1023,7 @@ class LumenViewModel(app: Application) : AndroidViewModel(app), com.vknxworks.lu
                 withContext(Dispatchers.IO) { Exporter.saveBitmapToGallery(app, bitmap, "Lumen_collage_${stamp()}") }
                 catalog.importBitmap(bitmap, tr(R.string.collage_x, stamp()))
             }.onSuccess { message = tr(R.string.collage_saved_to_pictures_lumen_and) }
-                .onFailure { message = tr(R.string.couldnt_save_collage_x, it.message) }
+                .onFailure { message = tr(R.string.couldnt_save_collage_x, why(it)) }
             busy = null
             refresh()
         }
@@ -1071,7 +1071,7 @@ class LumenViewModel(app: Application) : AndroidViewModel(app), com.vknxworks.lu
                 withContext(Dispatchers.IO) { ImageLoader.decode(photo.original, 3072) }
             }.getOrElse {
                 if (it is kotlinx.coroutines.CancellationException) throw it
-                message = tr(R.string.cant_open_this_photo_x, it.message)
+                message = tr(R.string.cant_open_this_photo_x, why(it))
                 openPhoto = null
                 screen = Screen.LIBRARY
                 null
@@ -1178,7 +1178,7 @@ class LumenViewModel(app: Application) : AndroidViewModel(app), com.vknxworks.lu
                 message = when (it) {
                     is Removals.NothingToRemove -> tr(R.string.brush_over_what_to_remove)
                     is com.vknxworks.lumenctrl.edit.Inpaint.Cancelled -> null
-                    else -> tr(R.string.couldnt_remove_it_x, it.message)
+                    else -> tr(R.string.couldnt_remove_it_x, why(it))
                 }
             }
             busy = null
@@ -1304,7 +1304,7 @@ class LumenViewModel(app: Application) : AndroidViewModel(app), com.vknxworks.lu
                 if (openPhoto?.id == photo.id) {
                     edit(tr(R.string.add_music)) { it.copy(video = it.video.copy(musicId = id, musicName = name)) }
                 }
-            }.onFailure { message = tr(R.string.couldnt_add_the_music_x, it.message) }
+            }.onFailure { message = tr(R.string.couldnt_add_the_music_x, why(it)) }
             busy = null
         }
     }
@@ -1357,7 +1357,7 @@ class LumenViewModel(app: Application) : AndroidViewModel(app), com.vknxworks.lu
                 }
                 else message = (if (reel) tr(R.string.reel_saved_to_movies_lumen_and) else tr(R.string.saved_x_video_s_to_movies, jobs.size)) +
                     if (audioDropped) tr(R.string.audio_left_out_speed_change_or) else ""
-            }.onFailure { message = tr(R.string.video_export_failed_x, it.message) }
+            }.onFailure { message = tr(R.string.video_export_failed_x, why(it)) }
             busy = null
             refresh()
         }
@@ -1568,3 +1568,6 @@ class LumenViewModel(app: Application) : AndroidViewModel(app), com.vknxworks.lu
         const val MAX_MUSIC_BYTES = 300L * 1024 * 1024
     }
 }
+
+/** What went wrong, for a message. Android's decoders and encoders sometimes give an empty text: then the kind of fault. */
+private fun why(t: Throwable): String = t.message?.takeIf { it.isNotBlank() } ?: t.javaClass.simpleName
